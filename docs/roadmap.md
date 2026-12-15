@@ -1,6 +1,6 @@
 # Axiom-World Roadmap
 
-**Status:** Revised 2026-12-15. This is a protocol-level research roadmap (directions, questions, sequencing principles and status labels); it is not a protocol, a registration, a progress log or a results report.
+**Status:** Revised 2026-12-16. This is a protocol-level research roadmap (directions, questions, sequencing principles and status labels); it is not a protocol, a registration, a progress log or a results report.
 
 Experimental contracts are maintained in [the protocol index](protocols/README.md); selected, curated findings belong in research and engineering reports. Implementation progress, working notes, execution queues, run counts and costs are not roadmap entries.
 
@@ -33,9 +33,9 @@ Protocol versions and public release versions are independent. Research cycles r
 | --- | --- | --- |
 | **v1 — Verifiable Recipe Comparison** | Which post-training recipe transfers to rule-grounded planning, and why? | **Closed.** Two-stage initialization wins on 5 suites × 3 seeds; DPO is approximately null; verifier-rewarded GRPO regresses and its failure mechanism is documented. Three suite descriptions and a Track-A adapter-contract asymmetry were documented in the v1.3 report (§2). |
 | **v2 — Closed-Loop World Interaction** | Can a post-trained language model maintain state, act sequentially, and reason under incomplete observation in a verifiable world? | **Current research phase.** |
-| **v2-CLB — Closed-Loop Belief** | Does explicit belief-state maintenance improve closed-loop competence and counterfactual transition prediction under partial observability? | **Protocol frozen (2026-08-30).** First cycle in progress (development implementation and canonical experiments). The registered remaining work stands unless a dated amendment, decided after the first champion selection and its analysis, changes it (§3). |
+| **v2-CLB — Closed-Loop Belief** | Does explicit belief-state maintenance improve closed-loop competence and counterfactual transition prediction under partial observability? | **Protocol frozen (2026-08-30); Cycle 1 closed early at reduced exploratory scope (`v2.4-CLB`, 2026-12-16).** Zero Cycle-1 checkpoints passed strict Stage-1 adjudication (`catastrophe_adjudication_v2.md`); protected §14 canonical distributed RL and unrun arms are recorded explicitly as `not run` (§3). |
 | **v2-AP — Agent Capability Scaling** | How far can general-purpose reasoning and agent-workflow capability, followed by task post-training, be improved while keeping the world/evaluation axis controlled? | **Planned.** First unit: verifier-grounded online RL on the v1 PlayWorld (§4). Not yet protocolized. |
-| **v2-IT — Inference-Time Computation** | With the model and the world held fixed, how much competence does computation at decision time buy, and how does it compare with what post-training buys? | **Planned.** First unit: sequential Monte Carlo over partial plans on the v1 PlayWorld, to be registered before its runs (§5). Not yet protocolized. |
+| **v2-IT — Inference-Time Computation** | With the model and the world held fixed, how much competence does computation at decision time buy, and how does it compare with what post-training buys? | **Unit 1 pre-registered (2026-12-16).** Sequential Monte Carlo over partial plans on PlayWorld v1 ([registration](protocols/v2/v2_it_unit1_registration.md), [formal note](reports/v2/v2-it-feynman-kac-formal-note.md); §5). |
 | **v2-WE — World Extension** | How does learned capability change as the world becomes longer-horizon, larger, and more interactive? | **Planned.** Not yet protocolized. |
 | **v3 — Executable World Models** | Can the model represent, construct, inspect, and revise executable world dynamics whose behavior remains exactly checkable? | **Candidate / later.** Research units (§9) are proposed, not registered. A feasibility diagnostic on executable hypotheses is planned, starting with its design (§13). |
 
@@ -170,34 +170,31 @@ create independent trained endpoints.
 ### Status and remaining scope
 
 The [v2.0-CLB protocol](protocols/v2/experiment_protocol_v2.0-CLB.md) was frozen
-on 2026-08-30. It remains the scientific anchor of this track, including the
-B4v2/A2v2 parent comparison. Development implementation and canonical
-experiments are in progress. Until curated CLB records are published, this
-roadmap reports CLB status only, not results. An exploratory development record
-of the first cycle, written before the champion selection, is available in
-[the CLB pre-selection exploratory record](reports/v2/clb-pre-selection-exploratory-record.md).
-Contract tests and development
-runs support implementation correctness; they do not show that any of the
-protocol's gates G1–G8 has been passed, nor do they establish learned belief
-quality or a distributed RL result.
+on 2026-08-30 and remains the unedited scientific anchor of this track,
+including the B4v2/A2v2 parent comparison. An exploratory development record
+of Cycle 1 is archived in
+[the CLB pre-selection exploratory record](reports/v2/clb-pre-selection-exploratory-record.md),
+and the deterministic Stage-1 adjudication procedure is registered in
+[the catastrophic-failure adjudication procedure](protocols/v2/catastrophe_adjudication_v2.md)
+(registered 2026-12-15, strict parent v1.4 binding).
 
-The remaining work registered in the protocol (offline arms and seeds, RL
-readiness, canonical distributed RL and final confirmation) stands unless a
-dated amendment changes it. Any such change is decided after the champion
-selection of the first canonical offline run and its analysis. That selection
-applies the protocol's hard constraint "catastrophic failure: none" (its §23).
-The procedure for adjudicating that constraint is registered before the
-selection evaluations are run
-([adjudication procedure](protocols/v2/catastrophe_adjudication_v2.md),
-registered 2026-12-15). It records the development observations already
-made, starts from the definition of catastrophic failure in the parent
-[v1 protocol](protocols/v1/experiment_protocol_v1.md), and any departure from
-that definition is made by a dated amendment. The protocol designates the
-canonical distributed RL stage as protected (its §14), so a change to that stage
-needs an amendment that says so explicitly. The campaign now under way is a
-first cycle: it may close at a reduced scope by a dated amendment, and a second
-cycle builds on the selected champion under its own registration. Any change
-follows these rules:
+**Cycle 1 closed early (`v2.4-CLB`, 2026-12-16):** Under the unrelaxed Stage-1
+adjudication rule, every validated Cycle-1 `P2-B` checkpoint from update
+`1,163` through `4,652` failed Clause C (`CF rollout error == 1.0`, 100% CF
+probe format failure), and late updates (`4,071`, `4,652`) additionally
+violated §23's `max_identical_action_streak <= 10` limit, yielding zero
+Stage-1-eligible checkpoints. By dated amendment
+([`v2.4-CLB`](protocols/v2/amendments.md)), Cycle 1 closed early at reduced
+exploratory scope without relaxing Stage-1 criteria. All recorded Cycle-1
+observations are labelled **exploratory**; every unrun registered component —
+including `P1-B`, `P2-A`, `P1-A`, seeds 43–44, full OOD selection evaluations,
+Gates `G6`–`G8`, confirmatory tests `RQ-A`–`RQ-E`, and the **protected §14
+canonical distributed RL stage (`P3`, Gate `G7`)** — is recorded explicitly as
+**`not run`**, never silently dropped and never replaced by a single-GPU
+substitute. Any future Cycle 2 requires resolving the diagnosed CF probe format
+collapse and late-training action-loop regression under a fresh pre-registration.
+
+Any future cycle or protocol change follows these rules:
 
 * It is made by a dated amendment that records what had been observed before it. An implementation file or a roadmap edit does not change the scientific contract.
 * Registered work that is not run is recorded as not run, never silently dropped.
@@ -330,16 +327,18 @@ References: [HybridFlow / verl](https://arxiv.org/abs/2409.19256) (Sheng et al.,
 
 v2-IT changes neither the model nor the world. It varies only the computation spent when the agent decides, so its effects stay separate from observability (CLB), capability (AP) and the world (WE). It starts on the v1 PlayWorld, which is fully observable and open-loop; its endpoints are frozen, and its evaluation suites and verifier are public.
 
-### First unit (Planned): sequential Monte Carlo over partial plans
+### First unit (Pre-registered 2026-12-16): sequential Monte Carlo over partial plans
 
-The first unit runs sequential Monte Carlo over partial plans on the v1 PlayWorld.
+The first unit runs sequential Monte Carlo over partial plans on the v1 PlayWorld
+([pre-registration](protocols/v2/v2_it_unit1_registration.md);
+[companion Feynman–Kac formal note](reports/v2/v2-it-feynman-kac-formal-note.md)).
 
 * **Potentials** are computed only from information the agent is given: validity of the output prefix against the plan grammar, legality of the action prefix by replay in the authoritative engine, and the terminal verifier. A potential derived from a classical planner is reported only as a labelled privileged upper reference (§11).
 * **Comparisons** are made at matched per-query compute against greedy decoding, grammar-constrained decoding, best-of-N sampling with verifier selection and legality-pruned beam search.
 * **Models** are frozen v1 endpoints trained from the same base model by supervised fine-tuning, preference optimization and verifier-rewarded RL, with an untuned instruct model of the same family as a reference. Each endpoint is reported as a separate fixed-model stratum; the unit trains no model.
 * **Compute** per query is reported as tokens, accelerator time and verifier calls. The one-time training compute of each endpoint is reported beside it as a separate line, with the number of queries at which added inference compute matches the training compute it is compared with.
 * **Data.** Settings are tuned on training-family prompts only. The frozen v1 suites are used once, for the comparison fixed in the registration, and are read with the limitation described in §2.
-* **Registration.** Design, splits, compute grid, predictions and analysis will be registered in this repository (§10) before the unit's first run, tuning runs included.
+* **Registration.** Design, splits, compute grid, predictions and analysis are pre-registered in [`docs/protocols/v2/v2_it_unit1_registration.md`](protocols/v2/v2_it_unit1_registration.md) (§10) prior to the unit's first run, tuning runs included.
 
 Its questions include whether the sampling distribution of the supervised endpoint already contains passing plans that verifier-rewarded RL failed to reinforce, and whether the entropy collapse documented for the v1 RL endpoint removes the gain that decision-time computation gives the other endpoints.
 
@@ -588,9 +587,9 @@ Current status:
 ```text
 v1       → completed / closed; three suite descriptions corrected (report v1.3, Amendment A-5)
 v2       → active research phase
-v2-CLB   → protocol frozen 2026-08-30 / first cycle in progress (development implementation and canonical experiments) / registered remaining work stands unless amended
+v2-CLB   → protocol frozen 2026-08-30 / Cycle 1 closed early at reduced exploratory scope (Amendment v2.4-CLB, 2026-12-16); protected §14 distributed RL and unrun arms recorded as not run
 v2-AP    → planned / first unit planned / not protocolized
-v2-IT    → planned / first unit to be registered / not protocolized
+v2-IT    → Unit 1 pre-registered 2026-12-16 (PlayWorld v1 SMC; prior to any tuning or evaluation run)
 v2-WE    → planned / not protocolized
 v3       → candidate / later; units proposed, not registered; feasibility diagnostic planned (design first)
 ```
@@ -629,18 +628,15 @@ Across future protocols:
 
 ## 12. Current Recommended Sequence
 
-The current priority is to close the first cycle of the v2-CLB study at the
-scope set by its frozen protocol and any dated amendments. Units that leave
-CLB's models, world and comparison unchanged, and that use neither CLB
-checkpoints nor its frozen evaluation suites, may run beside that cycle, such as
-the first v2-IT unit and the development stage of v2-AP's first unit, both on
-the v1 PlayWorld. A unit that would use CLB checkpoints runs only after the CLB
-champion selection, on separately generated episodes, and no unit uses the CLB
-protocol's frozen evaluation suites before that protocol's own evaluation of
-them (§5). A unit that would change CLB's arms, observability or checkpoint
-selection waits until the cycle has closed. Each study is closed before its
-scope expands, and the repository's fit for a new question is reviewed before
-that question is taken up (§13).
+With `v2-CLB` Cycle 1 closed early at reduced exploratory scope (`v2.4-CLB`,
+2026-12-16), the active execution priority is the pre-registered **v2-IT Unit 1**
+study on PlayWorld v1, followed by the first **v2-AP** unit (verifier-grounded
+online RL on PlayWorld v1), both strictly independent of `v2-CLB` checkpoints
+and frozen CLB suites. Any future `v2-CLB` Cycle 2 begins only under a fresh
+pre-registration after resolving the diagnosed Cycle-1 CF probe format collapse
+and late-training action-loop regression (`docs/protocols/v2/amendments.md`).
+Each study is closed before its scope expands, and the repository's fit for a
+new question is reviewed before that question is taken up (§13).
 
 ```text
 v1

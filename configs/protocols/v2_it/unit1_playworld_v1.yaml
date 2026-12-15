@@ -1,0 +1,184 @@
+# Protocol v2-IT Unit 1 — Sequential Monte Carlo over partial plans on PlayWorld v1
+# Pre-registration configuration (frozen before any tuning or evaluation run).
+# Reference: docs/protocols/v2/v2_it_unit1_registration.md
+
+protocol_version: v2-IT-unit1
+registration_date: "2026-12-16"
+world: playworld_v1
+seed: 42
+
+clb_separation:
+  outside_v2_clb_scope: true
+  uses_clb_checkpoints: false
+  uses_clb_eval_suites: false
+  trains_model_weights: false
+
+data:
+  freeze_manifest_path: data/v1/eval_suites/freeze_manifest.json
+  expected_manifest_fingerprint: "sha256:3cdcbc30c99e492c45e126cd22feb903219b264f50cbd004ab01b734bd83b3b0"
+  eval_suites:
+    - eval_id
+    - eval_template_ood
+    - eval_comp_ood
+    - eval_rule_ood
+    - eval_adversarial
+  suite_interpretation_v1_3:
+    eval_id: in_distribution_collect_and_deposit
+    eval_template_ood: additional_in_distribution_draws_same_generator_and_primitives
+    eval_comp_ood: genuine_compositional_ood_capacity_plus_deposit
+    eval_rule_ood: second_compositional_ood_draw_inert_energy_budget_flag
+    eval_adversarial: resource_free_reach_location_navigation_no_traps
+
+base_model:
+  repo_id: Qwen/Qwen3-8B-Base
+  revision: 49e3418fbbbca6ecbdf9608b4d22e5a407081db4
+  dtype: bfloat16
+  max_seq_length: 4096
+
+endpoints:
+  B4v2:
+    stratum_role: two_stage_sft_champion
+    hf_repo: m97j/aw-runs-b4
+    hf_revision: ef9a32095d5c4ed10fe4ab9b5914b320a89dd024
+    adapter_subdir: artifacts/final_adapter
+    run_id: 20260814-023603-b4v2-playworld-sft-from-p1-s42-c56ed2
+    adapter_tree_sha256_prefix: "sha256:d4fcacdd"
+    adapter_weights_sha256: "sha256:5ba729c8dedb25ea4b440ca6e85b49a08c3c62bd973a5223fb319974a59e4f4a"
+    has_modules_to_save: true
+    saved_tensor_count: 506
+    requires_overlay_equivalence_gate: true
+    v1_eval_id_pass_rate: 0.393
+    v1_eval_comp_ood_pass_rate: 0.303
+  A2v2:
+    stratum_role: direct_route_sft_dpo_control
+    hf_repo: m97j/aw-runs-a2
+    hf_revision: 19539552bf5439b471f033abd0fcb4276c04eb81
+    adapter_subdir: artifacts/final_adapter
+    run_id: 20260814-114257-a2v2-playworld-dpo-s42-ef1e20
+    adapter_tree_sha256_prefix: "sha256:cc23345f"
+    adapter_weights_sha256: "sha256:51d76fd60317a78b521f0c996d90b33b9065679bb7e147078e2a89d338331267"
+    has_modules_to_save: false
+    saved_tensor_count: 504
+    requires_overlay_equivalence_gate: false
+    v1_eval_id_pass_rate: 0.187
+    v1_eval_comp_ood_pass_rate: 0.143
+  B5:
+    stratum_role: two_stage_sft_plus_dpo
+    hf_repo: m97j/aw-runs-b5
+    hf_revision: b56aad152c07510c315be91a7801b18ddb674279
+    adapter_subdir: artifacts/final_adapter
+    run_id: 20260814-115239-b5-playworld-dpo-s42-4c45da
+    adapter_weights_sha256: "sha256:78cce75dc6ed7921a6dd7199b9539e6b626095a1d745d3c4a2bdb4e56784413d"
+    parent_verified: B4v2
+    has_modules_to_save: true
+    saved_tensor_count: 506
+    requires_overlay_equivalence_gate: true
+    v1_eval_id_pass_rate: 0.380
+    v1_eval_comp_ood_pass_rate: 0.293
+  B6-R:
+    stratum_role: two_stage_sft_plus_pass_gated_grpo
+    hf_repo: m97j/aw-runs-b6
+    hf_revision: 4d0b8086728e738c6ad34213fb28471dd0be086a
+    adapter_subdir: artifacts/final_adapter
+    run_id: 20260816-155851-b6r-playworld-grpo-gated-s42-de963e
+    adapter_weights_sha256: "sha256:a1c4bcadeba0a615dff0a7d55b1f80118ab3f04ea26512f2a271861530c03296"
+    has_modules_to_save: true
+    saved_tensor_count: 506
+    requires_overlay_equivalence_gate: true
+    verify_hub_availability_before_launch: true
+    v1_eval_id_pass_rate: 0.233
+    v1_eval_comp_ood_pass_rate: 0.233
+  C2_instruct:
+    stratum_role: off_the_shelf_instruct_3shot_reference
+    hf_repo: Qwen/Qwen3-8B
+    hf_revision: b968826d9c46dd6066d109eabc6255188de91218
+    prompt_shots: 3
+    has_modules_to_save: false
+    requires_overlay_equivalence_gate: false
+    v1_eval_id_pass_rate: 0.227
+    v1_eval_comp_ood_pass_rate: 0.137
+
+serving_equivalence_gate:
+  required_for_modules_to_save_endpoints: true
+  reference_backend: peft_hf_bf16
+  candidate_backend: vllm_merged_or_overlay_bf16
+  probe_episode_count: 300
+  probe_suite: eval_id_or_train_parity_check
+  max_abs_pass_rate_delta: 0.01
+  abort_on_mismatch: true
+
+potentials:
+  non_privileged:
+    - syntax_prefix
+    - action_legality
+    - terminal_verifier
+  privileged_upper_reference:
+    - name: privileged_bfs_distance
+      privileged: true
+      upper_reference_only: true
+      bfs_beta: 0.5
+      max_states: 200000
+
+tuning:
+  split: train_families_only
+  forbid_frozen_eval_suites: true
+  max_configurations: 3
+  candidate_temperatures: [0.6, 0.8, 1.0]
+  top_p: 0.95
+  ess_threshold: 0.5
+
+evaluation_grid:
+  methods:
+    - name: greedy
+      privileged: false
+      budgets: [1]
+    - name: constrained_greedy
+      privileged: false
+      budgets: [1]
+    - name: best_of_n
+      privileged: false
+      budgets_core: [4, 16]
+      budgets_b4v2_extended: [32, 64]
+    - name: legality_pruned_beam
+      privileged: false
+      budgets_core: [4, 16]
+      budgets_b4v2_extended: [32]
+    - name: smc
+      privileged: false
+      budgets_core: [4, 16]
+      budgets_b4v2_extended: [32, 64]
+      ess_threshold: 0.5
+      resampling: systematic
+    - name: smc_privileged_bfs
+      privileged: true
+      upper_reference_only: true
+      budgets_core: [4, 16]
+      ess_threshold: 0.5
+      resampling: systematic
+      bfs_beta: 0.5
+
+compute_accounting:
+  per_query_metrics:
+    - prefill_tokens
+    - generated_tokens
+    - total_tokens
+    - accelerator_seconds
+    - verifier_calls
+  report_training_compute_separately: true
+  compute_break_even_query_count: true
+  runtime_hardware_candidates:
+    - NVIDIA A100 80GB
+    - NVIDIA RTX PRO 6000 Blackwell
+
+statistics:
+  paired_bootstrap_resamples: 10000
+  sign_flip_permutation_resamples: 10000
+  confidence_level: 0.95
+  alpha: 0.05
+  multiplicity_correction: holm_bonferroni
+  primary_contrasts:
+    - smc_vs_best_of_n_matched_compute_on_b4v2
+    - smc_vs_legality_pruned_beam_matched_compute_on_b4v2
+    - smc_gain_on_b4v2_vs_smc_gain_on_b6r
+    - smc_gain_on_b4v2_vs_smc_gain_on_a2v2
+    - b4v2_smc_n16_vs_b4v2_greedy_across_suites
