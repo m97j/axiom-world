@@ -9,8 +9,10 @@ suites, enforced artifact lineage, and a 3-seed final confirmation — including
 honestly documented negative results (DPO ≈ null; GRPO regression with a
 mechanistic post-mortem).
 
-**[Tech Report v1.0](docs/reports/v1/axiom-world-tech-report-v1.md)** ·
-[Pre-registered Protocol (v1.0 + amendment log)](docs/protocols/v1/experiment_protocol_v1.md) · [Tech report DOI: 22052148](https://doi.org/10.5281/zenodo.22052148) (Zenodo)
+**[Tech Report v1.3](docs/reports/v1/axiom-world-tech-report-v1.md)** ·
+[Pre-registered Protocol (v1.4)](docs/protocols/v1/experiment_protocol_v1.md) ·
+[Amendment Log (A-1–A-5)](docs/protocols/v1/amendments.md) ·
+[Tech report Concept DOI: 22052148](https://doi.org/10.5281/zenodo.22052148) (Zenodo) ·
 [HF Collection](https://huggingface.co/collections/m97j/axiom-world) (champion adapter [`m97j/aw-qwen3-8b-v1`](https://huggingface.co/m97j/aw-qwen3-8b-v1), datasets
 [`m97j/aw-playworld`](https://huggingface.co/datasets/m97j/aw-playworld), [`m97j/axiom-general-posttrain`](https://huggingface.co/datasets/m97j/axiom-general-posttrain))
 
@@ -33,6 +35,19 @@ advantage starvation + entropy collapse, not reward shape (report §6).
 Claims are **comparative** (recipe deltas under a fixed small budget), not
 absolute task mastery — see report §7.
 
+> **Documentary correction (Tech Report v1.3, [Amendment A-5](docs/protocols/v1/amendments.md)):**
+> No frozen episode, run, or recorded score above changed, and `compositional-OOD`
+> remains a genuine compositional-OOD test. Code audit established that three suite
+> labels overstated the axes implemented by the generator: `template-OOD` draws
+> additional in-distribution instances from the same generator and primitives as
+> `in-distribution`; `rule-OOD` adds an inert `energy_budget` flag already present
+> in training (making it a second compositional-OOD draw); and `adversarial` omits
+> resources and tests `reach_location` navigation without hand-written traps.
+> In addition, Track B (`B4v2`) carried `modules_to_save: [lm_head, embed_tokens]`
+> (506 adapter tensors) whereas Track A (`A2v2`) trained without `modules_to_save`
+> (504 LoRA tensors), confounding termination-discipline differences between routes
+> (see report §4.2, §7).
+
 ## Why this exists
 
 Most post-training projects report "the score went up." This project fixed,
@@ -40,8 +55,8 @@ Most post-training projects report "the score went up." This project fixed,
 conditions, the full experiment matrix, the champion-selection rule, the
 statistical analysis plan (paired bootstrap, permutation tests,
 Holm–Bonferroni), and the artifact/lineage contract every run must satisfy.
-Every deviation is a numbered amendment (`docs/experimental-protocol.md` §13,
-v1.0 → v1.4); every incident is preserved in the as-run notebooks.
+Every deviation is a numbered amendment ([`docs/protocols/v1/amendments.md`](docs/protocols/v1/amendments.md),
+A-1–A-5; historical v1.0–v1.4 log in `docs/protocols/v1/experiment_protocol_v1.md` §13); every incident is preserved in the as-run notebooks.
 
 ## Design guarantees (enforced by code, verified by tests)
 
@@ -53,7 +68,7 @@ v1.0 → v1.4); every incident is preserved in the as-run notebooks.
 | Training data from an eval scenario family is rejected at load (leakage gate)                                             | `data/bundle.py`                            |
 | Rewards come only from the deterministic transition engine; infra errors are never counted as model failures              | `verifiers/`, `training/reward_bridge.py` |
 | Evaluations are audited against stale-weights accidents (prediction-identity gate)                                        | `scripts/x20_eval_identity_audit.py`        |
-| Canonical runs are SDPA/BF16-LoRA with the v2 adapter contract (`modules_to_save: [lm_head, embed_tokens]`)             | `core/schemas.py`, failure analysis below   |
+| Canonical Track-B runs are SDPA/BF16-LoRA with the v2 adapter contract (`modules_to_save: [lm_head, embed_tokens]`; Track-A `A1v2`/`A2v2` asymmetry disclosed in v1.3 / A-5) | `core/schemas.py`, failure analysis below |
 
 ## Failure analyses (read these first if you fine-tune base models with LoRA)
 
@@ -110,15 +125,11 @@ log, incidents included.
 
 ## Status
 
-`v1.0.0` — Protocol v1 CLOSED. Champion: **B4v2** (two-stage).
+`v2.0.0` (repository) / **Tech Report v1.3** — Protocol v1 CLOSED (documentary correction A-5 published). Champion: **B4v2** (two-stage).
 
-Next: **Protocol v2.0-CLB — Closed-Loop Belief**, extending PlayWorld to
-partial observability, explicit belief-state maintenance, closed-loop
-interaction, counterfactual transition prediction, and verifier-grounded
-online RL.
+Active phase: **Protocol v2.0-CLB — Closed-Loop Belief** (frozen `2026-08-30`; first cycle in progress), extending PlayWorld to partial observability, explicit belief-state maintenance, closed-loop interaction, counterfactual transition prediction, and verifier-grounded online RL.
 
-Phase-1/general agent-capability improvements are reserved for **v2-AP**;
-world-complexity scaling is reserved for **v2-WE**.
+Planned sibling v2 tracks: **v2-AP** (agent-capability scaling, starting with verifier-grounded online RL on PlayWorld v1), **v2-IT** (decision-time computation with model and world held fixed, starting with sequential Monte Carlo over partial plans on PlayWorld v1), and **v2-WE** (world-complexity scaling).
 
 See [`docs/roadmap.md`](docs/roadmap.md) for the full research roadmap.
 
@@ -129,11 +140,12 @@ pre-registered protocol, frozen in git before its first canonical run.
 
 | Version            | Status | Question                                                                                                                                       | Records                                     |
 | ------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| **v1.4**     | closed | Does staged post-training beat direct task tuning in a deterministically verifiable world? Where do DPO and verifier-rewarded RL help or fail? | [`docs/protocols/v1/`](docs/protocols/v1/) |
-| **v2.0-CLB** | frozen | Under partial observability, does explicit belief-state maintenance improve closed-loop success and transition-model knowledge?                | [`docs/protocols/v2/`](docs/protocols/v2/) |
+| **v1.4**     | closed (v1.3 documentary correction) | Does staged post-training beat direct task tuning in a deterministically verifiable world? Where do DPO and verifier-rewarded RL help or fail? | [`docs/protocols/v1/`](docs/protocols/v1/) |
+| **v2.0-CLB** | frozen (`2026-08-30`), first cycle in progress | Under partial observability, does explicit belief-state maintenance improve closed-loop success and transition-model knowledge? | [`docs/protocols/v2/`](docs/protocols/v2/) |
 
 The broader v2 program separates closed-loop interaction (**v2-CLB**),
-agent-capability scaling (**v2-AP**), and world-complexity scaling (**v2-WE**).
+agent-capability scaling (**v2-AP**), decision-time computation (**v2-IT**),
+and world-complexity scaling (**v2-WE**).
 
 See [`docs/roadmap.md`](docs/roadmap.md) for the authoritative roadmap.
 
@@ -143,8 +155,8 @@ Records are layered by protocol version; machinery (`src/`, `tests/`,
 
 ## Citation
 
-See `CITATION.cff`. Please cite the tech report (DOI: 10.5281/zenodo.22052149) and/or
-this repository at tag `v1.0.0`.
+See `CITATION.cff`. Please cite the tech report (Concept DOI: [10.5281/zenodo.22052148](https://doi.org/10.5281/zenodo.22052148), latest version v1.3) and/or
+this repository (`v1.0.0` for the original v1 release tree).
 
 ## License
 

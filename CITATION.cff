@@ -4,8 +4,8 @@ title: "Axiom-World: A Pre-Registered Study of Two-Stage Post-Training for Rule-
 authors:
   - family-names: "Kim"
     given-names: "Minjae"
-version: "1.0.1"
-date-released: "2026-08-27"
+version: "2.0.0"
+date-released: "2026-12-15"
 url: "https://github.com/m97j/axiom-world"
 identifiers:
   - type: doi
@@ -18,7 +18,7 @@ preferred-citation:
   authors:
     - family-names: "Kim"
       given-names: "Minjae"
-  doi: "10.5281/zenodo.22124790"
+  doi: "10.5281/zenodo.22052148"
   year: 2026
   institution: "Zenodo"
-  version: "1.1"
+  version: "1.3"

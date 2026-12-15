@@ -20,8 +20,8 @@ Axiom-World project: rule-parameterized worlds, goals, and structured-JSON
 plans, all generated and verified by a deterministic transition engine
 (no LLM-generated labels, no human data).
 
-- **Code & environment generator:** https://github.com/m97j/axiom-world (tag `v1.0.0`)
-- **Tech report:** DOI [10.5281/zenodo.22052149](https://doi.org/10.5281/zenodo.22052149)
+- **Code & environment generator:** https://github.com/m97j/axiom-world (tag `v1.0.0`; current `main` carries Technical Report v1.3)
+- **Tech report (all versions / v1.3):** Concept DOI [10.5281/zenodo.22052148](https://doi.org/10.5281/zenodo.22052148)
 
 ## Contents
 
@@ -31,10 +31,32 @@ plans, all generated and verified by a deterministic transition engine
 | `preference_train/…/playworld_preference*.jsonl` | verifier-mined preference pairs (chosen must PASS) | — | `sha256:5856b5c5…` (a1v2 mining) |
 | `eval/…` | **frozen** evaluation suites: `eval_id`, `eval_template_ood`, `eval_comp_ood`, `eval_rule_ood`, `eval_adversarial` — 300 episodes each | 1,500 | freeze fingerprint `sha256:3cdcbc30…` |
 
-Suites are split at the **scenario-family** level (ruleset × world template ×
-goal type); the adversarial suite contains hand-written traps
-(illegal-but-plausible actions, reward-hacking bait). The evaluation harness
+Suites are split at the **scenario-family** level; the evaluation harness
 hard-fails on any fingerprint mismatch.
+
+**Documentary correction (Technical Report v1.3, Amendment A-5):** The v1.0
+protocol and card originally described `eval_template_ood` as unseen world
+templates, `eval_rule_ood` as an unseen rule primitive, and `eval_adversarial`
+as hand-written traps. Code audit of `scripts/data/v1/build_eval_suites.py`,
+`scripts/data/v1/build_training_data.py`, and `scenario.py` established the
+actual implemented axes of the frozen suites (no frozen episode or fingerprint
+changed):
+
+- `eval_id` and `eval_template_ood` share the same `_grid_world` generator,
+  size (6), prompt template, and primitives (`movement`, `collection`,
+  `deposit`), differing only in per-suite RNG seed and family ID (`eval_template_ood`
+  is therefore an additional in-distribution draw).
+- `eval_comp_ood` (`movement`, `collection`, `capacity`, `deposit`) is a
+  **genuine compositional-OOD** suite: no training family combines `capacity`
+  and `deposit`.
+- `eval_rule_ood` adds `energy_budget`, which also appears in `train-fam3` and
+  is inert in the generator and engine; its active mechanics match
+  `eval_comp_ood` (a second compositional-OOD draw rather than rule
+  extrapolation).
+- `eval_adversarial` (`movement`, `capacity`, `deposit`) omits `collection`, so
+  no resources are generated and all goals fall through to `reach_location`; it
+  contains no hand-written traps or rejection bait and tests resource-free
+  navigation.
 
 ## Provenance & determinism
 

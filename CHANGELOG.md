@@ -9,6 +9,17 @@ artifact, and is independent of protocol version numbers.
 
 ## [Unreleased]
 
+### Added
+- Protocol v1 Amendment **A-5** (`docs/protocols/v1/amendments.md`) recording the post-closure documentary correction of three v1 evaluation suite descriptions (`eval_template_ood`, `eval_rule_ood`, `eval_adversarial`), the Track-A `modules_to_save: null` adapter-contract disclosure, and confirmation of `B5`'s verified `B4v2` parent lineage.
+- Pre-selection catastrophic-failure adjudication procedure (`docs/protocols/v2/catastrophe_adjudication_v2.md`, `clb-catastrophic-audit-v2`) bound to the strict parent v1.4 definition.
+- Pre-selection exploratory development record (`docs/reports/v2/clb-pre-selection-exploratory-record.md`) and curated CLB development engineering notes (`docs/reports/v2/serving-engine-development.md`, `clb-serving-integration.md`, `clb-preparation-validation.md`).
+
+### Changed
+- **Technical Report v1.3** (`docs/reports/v1/axiom-world-tech-report-v1.md`): documentary correction only — no v1 frozen episode, run, hash, score, paired delta, or Gate G6 verdict changed. Narrowed descriptions of `eval_template_ood`, `eval_rule_ood`, and `eval_adversarial` (`eval_comp_ood` unchanged), disclosed Track-A `modules_to_save: null` asymmetry, noted the stale static comment in `b5_playworld_dpo.yaml`, and synchronized `v2.0-CLB` (`frozen 2026-08-30`) and forward roadmap status.
+- Amended Protocol Index Rule 3 (`docs/protocols/README.md`) to permit dated, versioned documentary corrections to closed records while keeping closed records immutable in place.
+- Updated `docs/roadmap.md` to the v2 roadmap revision (adding `v2-IT`, planned `v2-AP` first unit, `§13` feasibility diagnostic, CLB first-cycle rules, v1.3 correction summary, and verified prior-art references).
+- Updated `README.md`, `CITATION.cff`, and `hf_cards/v1/` cards to align with Technical Report v1.3 and Concept DOI `10.5281/zenodo.22052148`.
+
 
 ## [2.0.0] — 2026-08-30
 ### Changed

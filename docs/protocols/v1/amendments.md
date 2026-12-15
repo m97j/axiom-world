@@ -77,6 +77,69 @@ that distinction legible.
   before the `b4v2-s42` baseline evaluation had been fetched — not to a
   scientific result. Documented rather than quietly re-run.
 
+## A-5 — Documentary correction of v1 evaluation suite descriptions and Track-A adapter contract disclosure `2026-12-15`
+
+- **Protocol version:** v1.4 (post-closure documentary correction; published in
+  Technical Report v1.3 under Protocol Index Rule 3)
+- **Change:** Records a dated documentary correction to (a) three evaluation
+  suite descriptions in `docs/protocols/v1/experiment_protocol_v1.md` §4.3
+  (`eval-template-OOD`, `eval-rule-OOD`, `eval-adversarial`) and the reading of
+  §6 champion-selection criteria that reference those suites (Stage-1
+  reward-hacking constraint on `eval-adversarial` and Stage-3 Tie-breaker 1 on
+  `eval-rule-OOD`), and (b) the v1 technical report's statement that the v2
+  adapter contract (`modules_to_save: [lm_head, embed_tokens]`) was applied
+  uniformly across both tracks. The closed protocol text
+  (`experiment_protocol_v1.md`) is not edited in place.
+- **Reason:** Post-closure code and notebook audit
+  (`scripts/data/v1/build_eval_suites.py`,
+  `scripts/data/v1/build_training_data.py`,
+  `src/axiom_world/worlds/playworld/scenario.py`,
+  `data/v1/eval_suites/freeze_manifest.json`, and
+  `notebooks/protocol_v1/aw_07_b4.ipynb`, `aw_08_b5.ipynb`) established:
+  1. `eval_template_ood` uses the same `_grid_world` generator, graph size (6),
+     prompt template, and rule-primitive list (`movement`, `collection`,
+     `deposit`) as `eval_id` and `train-fam0`/`train-fam1`, differing only in
+     per-suite RNG seed and family identifier. It tests additional
+     in-distribution draws rather than unseen world templates.
+  2. `eval_comp_ood` (`movement`, `collection`, `capacity`, `deposit`) remains
+     a genuine compositional-OOD suite: no training family combines `capacity`
+     and `deposit`.
+  3. `eval_rule_ood` (`movement`, `energy_budget`, `collection`, `capacity`,
+     `deposit`) introduces no unseen active rule primitive: `energy_budget`
+     already appears in `train-fam3`, and the flag is inert in
+     `ScenarioGenerator` and `TransitionEngine` (energy cost and `REST` are
+     active in all worlds). Its active mechanics match `eval_comp_ood`, making
+     it a second compositional-OOD draw rather than rule extrapolation.
+  4. `eval_adversarial` (`movement`, `capacity`, `deposit`) omits `collection`,
+     so `_grid_world` creates no resources and `_make_goal` falls through to
+     `Goal(kind="reach_location")`. It contains no hand-written traps,
+     illegal-but-plausible action bait, or rejection-style scoring; it tests
+     resource-free point-to-point navigation.
+  5. Track B (`B1v2 → B4v2 → B5/B6`) carried `modules_to_save: [lm_head,
+     embed_tokens]` (506 saved adapter tensors), whereas Track A
+     (`A1v2 → A2v2`) launched from `configs/protocols/v1/a1_playworld_sft.yaml`
+     without `modules_to_save` (`modules_to_save: null`, 504 LoRA tensors).
+     `A2v2`'s ~1,490/1,500 output-truncation tail is therefore confounded with
+     the absent `modules_to_save` contract on Track A and cannot be attributed
+     solely to Phase-1 data volume.
+  6. `aw_08_b5.ipynb` confirms that `B5` (`4c45da`) trained from the verified
+     `B4v2` adapter (`c56ed2`, `sha256:d4fcacdd…`); only the static header
+     comment in `configs/protocols/v1/b5_playworld_dpo.yaml` (citing pre-freeze
+     `B4` `72f4f6`) is stale.
+- **Affects:** Prose interpretations of `eval_template_ood` (surface
+  robustness), `eval_rule_ood` (rule extrapolation), and `eval_adversarial`
+  (trap avoidance / reward-hacking constraint); reading of §6 Stage-1
+  reward-hacking constraint and Stage-3 Tie-breaker 1; and interpretation of
+  the `B4v2` vs. `A2v2` contrast (which compares two-stage SFT with
+  `modules_to_save` against direct task tuning without `modules_to_save`).
+- **Does not affect:** Any frozen evaluation episode, dataset fingerprint
+  (`sha256:3cdcbc30…`), training run, adapter hash, recorded pass rate, mean
+  score, paired delta, bootstrap CI, permutation p-value, Gate G6
+  sign-consistency verdict (15/15 positive), `eval_comp_ood`'s status as
+  genuine compositional OOD, the `B5` vs. `B4v2` null DPO finding, or the
+  `B6`/`B6-R` GRPO post-mortem.
+- **Record:** `docs/reports/v1/axiom-world-tech-report-v1.md` (Technical Report v1.3).
+
 ---
 
 ## Amendment discipline

@@ -24,8 +24,8 @@ single-GPU comparison of post-training recipes for rule-grounded planning in a
 fully verifiable toy world (PlayWorld). This is the **two-stage** recipe:
 general-reasoning SFT (GSM8K + MATH-algebra) → PlayWorld task SFT.
 
-- **Code & protocol:** [https://github.com/m97j/axiom-world](https://github.com/m97j/axiom-world) (tag `v1.0.0`)
-- **Tech report:** docs/reports/v1/axiom-world-tech-report-v1.md (DOI: [10.5281/zenodo.22052149](https://doi.org/10.5281/zenodo.22052149))
+- **Code & protocol:** [https://github.com/m97j/axiom-world](https://github.com/m97j/axiom-world) (tag `v1.0.0`; current `main` carries Technical Report v1.3)
+- **Tech report (all versions / v1.3):** `docs/reports/v1/axiom-world-tech-report-v1.md` (Concept DOI: [10.5281/zenodo.22052148](https://doi.org/10.5281/zenodo.22052148))
 - **Run of record:** `20260814-023603--b4v2-playworld-sft-from-p1--s42--c56ed2`
   (full artifacts incl. resolved config & lineage: `m97j/aw-runs-b4`; 3-seed
   replications: `m97j/aw-runs-seeds`)
@@ -57,9 +57,23 @@ tuning (A2v2) on the identical frozen data:
 | template-OOD | **.349 ± .005** | .207 ± .003 |
 | compositional-OOD | **.329 ± .022** | .139 ± .004 |
 | rule-OOD | **.302 ± .005** | .192 ± .005 |
-| adversarial (trap avoidance) | **.851 ± .002** | .651 ± .011 |
+| adversarial (navigation; see v1.3 note) | **.851 ± .002** | .651 ± .011 |
 
 All 15 suite×seed deltas positive; paired permutation p ≤ 0.0004 each.
+
+**Documentary correction (Technical Report v1.3, Amendment A-5):** No frozen
+episode, run, or recorded score changed, and `compositional-OOD` remains a
+genuine compositional-OOD test. Code audit established that three suite labels
+overstated their held-out axes: `template-OOD` draws additional ID instances
+from the same generator/primitives as `eval_id`, `rule-OOD` adds an inert
+`energy_budget` flag already present in training (making it a second
+compositional-OOD draw), and `adversarial` omits resources and tests
+`reach_location` navigation without hand-written traps. In addition, while this
+Track-B checkpoint (`B4v2`) carries `modules_to_save: [lm_head, embed_tokens]`
+(506 adapter tensors), the direct-tuning control (`A2v2`) ran without
+`modules_to_save` (504 LoRA tensors), confounding termination-discipline
+differences between the two routes. See Technical Report v1.3 §7 and
+`docs/protocols/v1/amendments.md` (A-5).
 
 ## Intended use & limitations
 
@@ -144,7 +158,7 @@ See `notebooks/protocol_v1/README.md` for historical replay boundaries.
   title  = {Axiom-World: A Pre-Registered Study of Two-Stage Post-Training
             for Rule-Grounded Planning in a Verifiable Toy World},
   year   = {2026},
-  doi    = {10.5281/zenodo.22052149},
-  note   = {Technical report v1.0. Code: https://github.com/m97j/axiom-world}
+  doi    = {10.5281/zenodo.22052148},
+  note   = {Technical report v1.3 (Concept DOI resolving to latest version). Code: https://github.com/m97j/axiom-world}
 }
 ```

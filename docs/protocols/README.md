@@ -15,7 +15,8 @@ amendment entries, never in-place edits.
 The current research program is organized under Protocol v2:
 
 - **v2-CLB — Closed-Loop Belief:** observation, belief state, sequential interaction, and verifier-grounded online RL.
-- **v2-AP — Agent Capability Scaling:** general-purpose and agent-capability improvements, including Phase-1 interventions.
+- **v2-AP — Agent Capability Scaling:** general-purpose and agent-capability improvements, including Phase-1 and task post-training interventions.
+- **v2-IT — Inference-Time Computation:** decision-time computation with the model and world held fixed (outside the canonical v2-CLB comparison).
 - **v2-WE — World Extension:** controlled scaling of world complexity while capability is held fixed within each primary comparison.
 
 The `v3.0-CLB` designation used in the earlier frozen documentation is retained
@@ -55,8 +56,8 @@ to `scripts/audits/`; promotion is a machinery change and is recorded in
    not a pre-registration and must not be described as one.
 2. **Amend, never edit.** Every deviation gets a numbered entry with date,
    reason, and what it does and does not affect.
-3. **Records are immutable after closure.** Only documentary path corrections are
-   permitted, and only when a restructure would otherwise break a published
-   citation.
+3. **Records are immutable after closure.** A closed record is never edited in
+   place; a documentary correction is issued as a new dated version that states
+   what it changes and what it does not, and earlier versions remain available.
 4. **Claims name their protocol.** A number without a protocol version is not a
    result.
