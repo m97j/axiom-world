@@ -23,7 +23,7 @@ from axiom_world.inference_time.hf_backend import (
     format_actions_prefix_sft,
     format_scenario_prompt,
     load_playworld_model,
-    truncate_after_action_index,
+    truncate_after_action_delimiter,
     verify_adapter_file_sha256,
 )
 from axiom_world.inference_time.ledger import (
@@ -61,6 +61,13 @@ from axiom_world.inference_time.potentials import (
     SyntaxPrefixPotential,
     TerminalVerifierPotential,
 )
+from axiom_world.inference_time.stats import (
+    PairedContrastResult,
+    apply_holm_bonferroni,
+    evaluate_paired_contrast,
+    paired_bootstrap_ci,
+    paired_sign_flip_pvalue,
+)
 
 __all__ = [
     "DEFAULT_BASE_OPENER_SEED",
@@ -72,6 +79,7 @@ __all__ = [
     "InferenceComputeLedger",
     "MockActionProposalModel",
     "ModelLoadConfig",
+    "PairedContrastResult",
     "PotentialScore",
     "PrefixParseResult",
     "PrivilegedBfsDistancePotential",
@@ -82,15 +90,19 @@ __all__ = [
     "SyntaxPrefixPotential",
     "TerminalVerifierPotential",
     "TrainingComputeRecord",
+    "apply_holm_bonferroni",
     "compute_binary_verifier_degeneracy",
     "effective_sample_size",
     "enumerate_world_actions",
+    "evaluate_paired_contrast",
     "format_action_sft_json",
     "format_actions_prefix_sft",
     "format_plan_json",
     "format_scenario_prompt",
     "load_playworld_model",
     "normalize_log_weights",
+    "paired_bootstrap_ci",
+    "paired_sign_flip_pvalue",
     "parse_plan_prefix",
     "run_best_of_n",
     "run_constrained_greedy",
@@ -98,7 +110,7 @@ __all__ = [
     "run_legality_pruned_beam",
     "run_smc",
     "systematic_resample",
-    "truncate_after_action_index",
+    "truncate_after_action_delimiter",
     "validate_action_grammar",
     "verify_adapter_file_sha256",
 ]

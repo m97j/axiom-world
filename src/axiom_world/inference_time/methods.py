@@ -400,6 +400,10 @@ def run_legality_pruned_beam(
                 candidates.append(beam)
                 continue
             proposals = backend.propose_topk(scenario, beam.actions, beam_width)
+            if not proposals:
+                beam.finished = True
+                candidates.append(beam)
+                continue
             for step in proposals:
                 prefill += step.prefill_tokens
                 generated += step.generated_tokens

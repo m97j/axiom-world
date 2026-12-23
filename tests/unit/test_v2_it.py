@@ -20,14 +20,18 @@ from axiom_world.inference_time import (
     SyntaxPrefixPotential,
     TerminalVerifierPotential,
     TrainingComputeRecord,
+    apply_holm_bonferroni,
     compute_binary_verifier_degeneracy,
     effective_sample_size,
     enumerate_world_actions,
+    evaluate_paired_contrast,
     format_action_sft_json,
     format_actions_prefix_sft,
     format_plan_json,
     format_scenario_prompt,
     normalize_log_weights,
+    paired_bootstrap_ci,
+    paired_sign_flip_pvalue,
     parse_plan_prefix,
     run_best_of_n,
     run_constrained_greedy,
@@ -35,7 +39,7 @@ from axiom_world.inference_time import (
     run_legality_pruned_beam,
     run_smc,
     systematic_resample,
-    truncate_after_action_index,
+    truncate_after_action_delimiter,
     validate_action_grammar,
     verify_adapter_file_sha256,
 )
@@ -431,17 +435,18 @@ def test_hf_backend_helpers_truncation_formatting_and_sha_check(tmp_path: Path) 
 
     sample_gen = (
         '{"actions": [{"target": "loc_1", "type": "MOVE"}, '
-        '{"resource": "res_0", "type": "COLLECT"}, {"type": "REST"'
+        '{"resource": "res_0", "type": "COLLECT"}], "final_state": {"energy": 5}}'
     )
-    cut1 = truncate_after_action_index(sample_gen, 1)
-    cut2 = truncate_after_action_index(sample_gen, 2)
-    cut3 = truncate_after_action_index(sample_gen, 3)
-    assert cut1 == '{"actions": [{"target": "loc_1", "type": "MOVE"}'
-    assert cut2 == (
-        '{"actions": [{"target": "loc_1", "type": "MOVE"}, '
-        '{"resource": "res_0", "type": "COLLECT"}'
-    )
+    cut1 = truncate_after_action_delimiter(sample_gen, 1)
+    cut2 = truncate_after_action_delimiter(sample_gen, 2)
+    cut3 = truncate_after_action_delimiter(sample_gen, 3)
+    assert cut1 == ('{"actions": [{"target": "loc_1", "type": "MOVE"},', False)
+    assert cut2 == (sample_gen, True)
     assert cut3 is None
+
+    # Action closed right at chunk boundary with no delimiter yet -> None (continue generating).
+    no_delim = '{"actions": [{"target": "loc_1", "type": "MOVE"}'
+    assert truncate_after_action_delimiter(no_delim, 1) is None
 
     # Adapter SHA-256 verification fail-closed check.
     adapter_dir = tmp_path / "adapter"
@@ -452,4 +457,35 @@ def test_hf_backend_helpers_truncation_formatting_and_sha_check(tmp_path: Path) 
     assert verify_adapter_file_sha256(adapter_dir, actual) == actual
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         verify_adapter_file_sha256(adapter_dir, "sha256:" + "0" * 64)
+
+    from axiom_world.inference_time.hf_backend import HFPlayWorldBackend
+
+    assert HFPlayWorldBackend._common_prefix_len([[1, 2, 3, 4], [1, 2, 3, 5]]) == 3
+    assert HFPlayWorldBackend._common_prefix_len([[1, 2, 3], [1, 2, 3]]) == 2
+    assert HFPlayWorldBackend._common_prefix_len([[1, 2], [9, 2]]) == 0
+
+
+# -- paired statistics & Holm-Bonferroni tests --------------------------------
+
+
+def test_paired_statistics_and_holm_bonferroni() -> None:
+    a = [1.0] * 40 + [0.0] * 10
+    b = [0.0] * 50
+    delta, low, high = paired_bootstrap_ci(a, b, resamples=2000, seed=42)
+    assert math.isclose(delta, 0.8)
+    assert low > 0.6 and high <= 1.0
+    p_sig = paired_sign_flip_pvalue(a, b, iterations=2000, seed=42)
+    assert p_sig < 0.005
+
+    # Identical sequences yield p = 1.0.
+    assert paired_sign_flip_pvalue(a, a, iterations=500, seed=42) == 1.0
+
+    c1 = evaluate_paired_contrast("strong", a, b, resamples=2000, seed=42)
+    c2 = evaluate_paired_contrast("null", a, a, resamples=500, seed=42)
+    adjusted = apply_holm_bonferroni([c1, c2], alpha=0.05)
+    assert adjusted[0].significant_holm is True
+    assert adjusted[1].significant_holm is False
+    assert adjusted[0].holm_adjusted_p is not None and adjusted[0].holm_adjusted_p <= 0.01
+    assert adjusted[1].holm_adjusted_p == 1.0
+
 
