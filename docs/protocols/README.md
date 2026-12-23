@@ -11,7 +11,7 @@ amendment entries, never in-place edits.
 | ------------------ | ------ | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
 | **v1.4**     | closed | 2026-07-23  | Does staged post-training (general-reasoning SFT → task SFT) beat direct task tuning in a deterministically verifiable planning world? Where do DPO and verifier-rewarded RL help or fail? | [`v1/`](v1/experiment_protocol_v1.md) |
 | **v2.0-CLB** | Cycle 1 closed early (`v2.4-CLB`, 2026-12-16) | 2026-08-30  | Under partial observability, does maintaining an explicit belief state improve closed-loop success and the model's transition knowledge, measured through counterfactual prediction error? (Cycle 1 closed early at reduced exploratory scope; protected §14 canonical distributed RL and unrun arms recorded as `not run`.) | [`v2/`](v2/experiment_protocol_v2.0-CLB.md), [`amendments`](v2/amendments.md) |
-| **v2-IT (Unit 1)** | pre-registered | 2026-12-16 | With model weights and PlayWorld v1 held fixed, how much competence does sequential Monte Carlo over partial plans buy across post-training recipes at matched decision-time compute? | [`v2_it_unit1_registration.md`](v2/v2_it_unit1_registration.md) |
+| **v2-IT (Unit 1)** | completed (2026-12-21) | 2026-12-16 | With model weights and PlayWorld v1 held fixed, how much competence does sequential Monte Carlo over partial plans buy across post-training recipes at matched decision-time compute? | [`v2_it_unit1_registration.md`](v2/v2_it_unit1_registration.md), [report](../reports/v2/v2-it-unit1-smc-report.md) |
 
 The current research program is organized under Protocol v2:
 

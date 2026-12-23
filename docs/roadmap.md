@@ -1,6 +1,6 @@
 # Axiom-World Roadmap
 
-**Status:** Revised 2026-12-16. This is a protocol-level research roadmap (directions, questions, sequencing principles and status labels); it is not a protocol, a registration, a progress log or a results report.
+**Status:** Revised 2026-12-21. This is a protocol-level research roadmap (directions, questions, sequencing principles and status labels); it is not a protocol, a registration, a progress log or a results report.
 
 Experimental contracts are maintained in [the protocol index](protocols/README.md); selected, curated findings belong in research and engineering reports. Implementation progress, working notes, execution queues, run counts and costs are not roadmap entries.
 
@@ -35,7 +35,7 @@ Protocol versions and public release versions are independent. Research cycles r
 | **v2 — Closed-Loop World Interaction** | Can a post-trained language model maintain state, act sequentially, and reason under incomplete observation in a verifiable world? | **Current research phase.** |
 | **v2-CLB — Closed-Loop Belief** | Does explicit belief-state maintenance improve closed-loop competence and counterfactual transition prediction under partial observability? | **Protocol frozen (2026-08-30); Cycle 1 closed early at reduced exploratory scope (`v2.4-CLB`, 2026-12-16).** Zero Cycle-1 checkpoints passed strict Stage-1 adjudication (`catastrophe_adjudication_v2.md`); protected §14 canonical distributed RL and unrun arms are recorded explicitly as `not run` (§3). |
 | **v2-AP — Agent Capability Scaling** | How far can general-purpose reasoning and agent-workflow capability, followed by task post-training, be improved while keeping the world/evaluation axis controlled? | **Planned.** First unit: verifier-grounded online RL on the v1 PlayWorld (§4). Not yet protocolized. |
-| **v2-IT — Inference-Time Computation** | With the model and the world held fixed, how much competence does computation at decision time buy, and how does it compare with what post-training buys? | **Unit 1 pre-registered (2026-12-16).** Sequential Monte Carlo over partial plans on PlayWorld v1 ([registration](protocols/v2/v2_it_unit1_registration.md), [formal note](reports/v2/v2-it-feynman-kac-formal-note.md); §5). |
+| **v2-IT — Inference-Time Computation** | With the model and the world held fixed, how much competence does computation at decision time buy, and how does it compare with what post-training buys? | **Unit 1 completed (2026-12-21).** Sequential Monte Carlo and matched decision-time search over partial plans on PlayWorld v1 ([registration](protocols/v2/v2_it_unit1_registration.md), [formal note](reports/v2/v2-it-feynman-kac-formal-note.md), [report](reports/v2/v2-it-unit1-smc-report.md); §5). |
 | **v2-WE — World Extension** | How does learned capability change as the world becomes longer-horizon, larger, and more interactive? | **Planned.** Not yet protocolized. |
 | **v3 — Executable World Models** | Can the model represent, construct, inspect, and revise executable world dynamics whose behavior remains exactly checkable? | **Candidate / later.** Research units (§9) are proposed, not registered. A feasibility diagnostic on executable hypotheses is planned, starting with its design (§13). |
 
@@ -327,11 +327,12 @@ References: [HybridFlow / verl](https://arxiv.org/abs/2409.19256) (Sheng et al.,
 
 v2-IT changes neither the model nor the world. It varies only the computation spent when the agent decides, so its effects stay separate from observability (CLB), capability (AP) and the world (WE). It starts on the v1 PlayWorld, which is fully observable and open-loop; its endpoints are frozen, and its evaluation suites and verifier are public.
 
-### First unit (Pre-registered 2026-12-16): sequential Monte Carlo over partial plans
+### First unit (Pre-registered 2026-12-16; completed 2026-12-21): sequential Monte Carlo over partial plans
 
-The first unit runs sequential Monte Carlo over partial plans on the v1 PlayWorld
+The first unit evaluates sequential Monte Carlo and matched decision-time search over partial plans on the v1 PlayWorld
 ([pre-registration](protocols/v2/v2_it_unit1_registration.md);
-[companion Feynman–Kac formal note](reports/v2/v2-it-feynman-kac-formal-note.md)).
+[companion Feynman–Kac formal note](reports/v2/v2-it-feynman-kac-formal-note.md);
+[technical report](reports/v2/v2-it-unit1-smc-report.md)).
 
 * **Potentials** are computed only from information the agent is given: validity of the output prefix against the plan grammar, legality of the action prefix by replay in the authoritative engine, and the terminal verifier. A potential derived from a classical planner is reported only as a labelled privileged upper reference (§11).
 * **Comparisons** are made at matched per-query compute against greedy decoding, grammar-constrained decoding, best-of-N sampling with verifier selection and legality-pruned beam search.
