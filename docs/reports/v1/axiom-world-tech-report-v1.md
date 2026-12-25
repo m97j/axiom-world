@@ -1,641 +1,378 @@
 # Axiom-World: A Pre-Registered Study of Two-Stage Post-Training for Rule-Grounded Planning in a Verifiable Toy World
 
-**Technical Report v1.3 — Protocol v1.4**
+**Minjae Kim**
+Technical Report **v1.3 (Protocol v1.4)** · `2026-12-15`
+**DOI:** [10.5281/zenodo.25619727](https://doi.org/10.5281/zenodo.25619727) · **Code:** [github.com/m97j/axiom-world](https://github.com/m97j/axiom-world) · **Artifacts:** [HF Collection](https://huggingface.co/collections/m97j/axiom-world)
 
-> **Repository Markdown edition.** This file is the GitHub-facing Markdown rendering of
-> Technical Report v1.3. **No v1 experimental result, frozen episode, table, numerical
-> statistic, run identifier, or Gate G6 verdict is changed by v1.3.** This revision issues
-> a dated documentary correction of three v1 evaluation suite descriptions
-> (`eval_template_ood`, `eval_rule_ood`, `eval_adversarial`; Amendment A-5), discloses a
-> Track-A adapter-contract asymmetry (`A1v2`/`A2v2` trained with `modules_to_save: null`),
-> confirms `B5`'s verified `B4v2` parent lineage against a stale YAML header comment, and
-> synchronizes the forward program with the frozen `v2.0-CLB` protocol (`2026-08-30`) and
-> the v2 roadmap.
-
-**DOI (all versions):** [10.5281/zenodo.22052148](https://doi.org/10.5281/zenodo.22052148) $\cdot$ **Supersedes v1.2:** [10.5281/zenodo.22177402](https://doi.org/10.5281/zenodo.22177402)
-
-**Author ID:** `m97j`
-**Code & artifacts:** [https://github.com/m97j/axiom-world](https://github.com/m97j/axiom-world)
-
-(tag `v1.0.0`; the repository was later restructured into protocol-version layers at tag `v1.0.1` without changing any artifact or result — paths below follow the post-restructure layout, and pre-restructure paths cited by v1.0 are retained as stubs)
-**Protocol:** `docs/protocols/v1/experiment_protocol_v1.md` v1.4 + `docs/protocols/v1/amendments.md` (A-1–A-5)
-
-(pre-registered, amendment-logged; published at `docs/experimental-protocol.md`, retained as a stub)
-**Next protocol:** **v2-CLB (Closed-Loop Belief)**
-
-(frozen `2026-08-30`; see the Revision Note below, §8, and `docs/roadmap.md`)
-
-# Revision Note (v1.2 $\rightarrow$ v1.3)
-
-**No v1 frozen episode, training run, adapter hash, numerical table, paired delta, p-value, bootstrap CI, or Gate G6 verdict is changed by this revision.** Under Protocol Index Rule 3 (`docs/protocols/README.md`), closed protocol records are never edited in place; this dated documentary revision states explicitly what changes and what does not (logged as Amendment **A-5** in `docs/protocols/v1/amendments.md`).
-
-1. **Documentary correction of three v1 evaluation suite descriptions (Amendment A-5).** Code-level audit of `scripts/data/v1/build_eval_suites.py`, `scripts/data/v1/build_training_data.py`, `src/axiom_world/worlds/playworld/scenario.py`, and `data/v1/eval_suites/freeze_manifest.json` established that three of the five frozen suite labels overstated the held-out axes actually implemented by the generator:
-   - `eval_template_ood` shares the exact same `_grid_world` generator, graph size (6), prompt template, and rule primitives (`movement`, `collection`, `deposit`) as `eval_id` and `train-fam0`/`train-fam1`, differing only in the per-suite RNG seed and family identifier; it measures additional in-distribution draws rather than unseen world templates.
-   - `eval_comp_ood` (`movement`, `collection`, `capacity`, `deposit`) **remains a genuine compositional-OOD suite**: no training family combines `capacity` and `deposit`.
-   - `eval_rule_ood` (`movement`, `energy_budget`, `collection`, `capacity`, `deposit`) introduces no unseen active rule primitive: `energy_budget` already appears in `train-fam3`, and the flag is inert in `ScenarioGenerator` and `TransitionEngine`. Its active mechanics match `eval_comp_ood`, making it a second compositional-OOD draw rather than rule extrapolation.
-   - `eval_adversarial` (`movement`, `capacity`, `deposit`) omits `collection`, so `_grid_world` creates zero resources and `_make_goal` falls through to `Goal(kind="reach_location")`. It contains no hand-written traps, illegal-but-plausible action bait, or rejection-style scoring; it tests resource-free point-to-point navigation.
-   - All arm-to-arm comparisons were computed on the identical frozen episodes and remain as recorded; what narrows is the interpretation of those three held-out axes and of Protocol §6 criteria citing `eval-adversarial` (reward-hacking constraint) and `eval-rule-OOD` (Tie-breaker 1).
-2. **Track-A adapter contract disclosure (`modules_to_save: null`, Amendment A-5).** Earlier revisions stated that the v2 adapter contract (`modules_to_save = [lm_head, embed_tokens]`) was applied uniformly to all v2 arms. Audit of the as-run notebooks (`notebooks/protocol_v1/aw_07_b4.ipynb` cell 14, `aw_08_b5.ipynb` cell 5) and `configs/protocols/v1/a1_playworld_sft.yaml` / `configs/base/model_qwen3_8b_base.yaml` established that **Track B (`B1v2 → B4v2 → B5/B6`)** carried `modules_to_save = [lm_head, embed_tokens]` (506 saved adapter tensors), whereas **Track A (`A1v2 → A2v2`)** trained from base without `modules_to_save` (`modules_to_save: null`, 504 LoRA tensors). Accordingly, `A2v2`'s ~1,490/1,500 output-truncation tail is confounded with the absent `modules_to_save` contract on Track A and cannot be attributed solely to the lack of Phase-1 data (§4.2, §7 item 8).
-3. **Confirmation of `B5` parent lineage against a stale YAML comment.** Audit of `notebooks/protocol_v1/aw_08_b5.ipynb` (cells 3 and 5) confirmed that `B5` (`4c45da`) launched with `B4v2` (`c56ed2`, `sha256:d4fcacdd...`) as its verified parent adapter, matching the report tables and Appendix A; only the static header comment in `configs/protocols/v1/b5_playworld_dpo.yaml` (citing pre-freeze `B4` `72f4f6`) is stale.
-4. **Protocol and roadmap status synchronization.** `v2.0-CLB` was frozen on `2026-08-30` (superseding the "freeze pending" status in v1.2). The forward program in §8 is aligned with the current v2 roadmap (`docs/roadmap.md`), which adds **v2-IT** (Inference-Time Computation) as a fourth separable v2 track alongside `v2-CLB`, `v2-AP`, and `v2-WE`.
-
-## Historical Revision Note (v1.1 $\rightarrow$ v1.2)
-
-**No experimental result, table, numerical statistic, or conclusion of v1.0 is changed by this revision.** All experimental content remains the published result of v1 under protocol v1.4.
-
-This revision synchronizes the documented future research program with the current pre-freeze roadmap and successor protocol.
-
-1. **Successor-track renumbering.** The previously documented `v3.0-CLB` Closed-Loop Belief track is now positioned as **v2.0-CLB**, the first subtrack of the broader v2 Closed-Loop World Interaction phase.
-
-   The former `v3.0-CLB` artifact remains a historical protocol artifact and is not rewritten.
-2. **v2 is now explicitly a research phase with separable axes.** The roadmap distinguishes:
-
-   - **v2-CLB**: observation and interaction regime;
-   - **v2-AP**: general capability and post-training scaling;
-   - **v2-WE**: world-complexity scaling.
-
-   This separation is intended to prevent changes in model capability, world complexity, and observation regime from being interpreted as the same causal effect.
-3. **Phase-1 capability expansion is explicitly assigned to v2-AP.** The v1 Phase-1 intervention was deliberately small and math-centric and was used as a transfer intervention rather than as a frontier general-purpose training recipe.
-
-   The successor v2-CLB protocol therefore freezes the upstream v1 `B1v2/P1` Phase-1 source while entering the canonical comparison from the frozen v1 endpoints **B4v2** (two-stage champion) and **A2v2** (direct-route control). This keeps the primary question focused on whether the v1 transfer finding survives partial observability and closed-loop interaction.
-
-   Future expansion of Phase 1—including harder mathematics and science, coding, structured JSON and tool/function calling, API/search workflows, long-context data and methods, and appropriately designed online RL—is reserved for the separately specified v2-AP capability-scaling track.
-4. **Multi-GPU positioning is clarified.** The successor protocol does not introduce multi-GPU merely as an engineering credential.
-
-   At the 8B + LoRA scale, ordinary SFT and offline behavior cloning can remain single-GPU. Distributed multi-GPU execution is reserved for the canonical online-RL workload, where larger rollout pools, longer interactions, simulator concurrency, counterfactual probes, and repeated policy updates create a genuine distributed workload.
-5. **Protocol-status language is clarified.** At the time of this report revision, v2.0-CLB is a pre-freeze successor protocol. It must not be described as a completed experiment or as a published result.
+---
 
 ## Abstract
 
-We study whether a **two-stage post-training recipe** — general reasoning SFT (Phase 1) followed by task-specific tuning (Phase 2) — outperforms **direct task tuning** for rule-grounded planning, using a fully verifiable synthetic environment (PlayWorld) with five frozen, fingerprint-pinned evaluation suites covering in-distribution planning, compositional OOD, and resource-free navigation (v1.3 documentary correction; see Amendment A-5). All arms, comparisons, champion-selection rules, and stop rules were pre-registered before the first run; every deviation is logged as a numbered amendment.
+We present a pre-registered, single-GPU empirical study comparing a **two-stage post-training recipe** — general reasoning supervised fine-tuning (Phase 1: GSM8K + MATH-algebra) followed by task-specific fine-tuning (Phase 2) — against **direct task tuning** for rule-grounded planning in PlayWorld, a deterministically verifiable synthetic planning environment. All experimental arms, evaluation suites, champion-selection criteria, statistical tests, and stop rules were frozen prior to execution, with every deviation logged as a numbered amendment (`A-1`–`A-5`) and all run artifacts cryptographically pinned by SHA-256 lineage. Across five frozen evaluation suites ($5 \times 300$ episodes) and three final-stage training seeds, we establish four main findings. **(1) Two-stage transfer (RQ1):** The two-stage champion (`B4v2`) outperforms the direct-tuning control (`A2v2`) across all `15/15` suite×seed cells ($\Delta\text{pass}$ `+10.0` to `+22.3 pp`; paired permutation $p \le 0.0003$ per cell; Gate G6 PASS), while post-closure audit discloses an adapter-contract asymmetry (`modules_to_save` enabled on Track B but `null` on Track A) that confounds termination differences between routes. **(2) Adapter-contract termination mechanism:** Under attention/MLP-only LoRA on a base checkpoint, models suffered near-100% output truncation invisible to aggregate training loss; an attested bottom-up audit chain (`x09`–`x13`) isolated a rendering-brittle hidden-state workaround and verified robust recovery upon adding directly trainable `lm_head` and `embed_tokens` modules. **(3) Offline preference optimization (RQ2):** Verifier-mined DPO is approximately null on both routes despite higher mining yield on the champion, while the two-stage advantage survives DPO (`10/10` suite-metrics, $p \le 0.0002$). **(4) Verifier-rewarded GRPO regression (RQ3):** Online GRPO regressed the champion under both aggregate (`B6`) and pass-gated (`B6-R`) rewards; episode-level flip diagnostics (`x19`) show that reward gating rescued only the navigation suite (`+15/300` net flips, $p = 0.016$) while advantage starvation (`50–70%` zero-variance groups) and policy entropy collapse ($0.15 \to 0.008$) drove specialization on a narrow scenario pool.
 
-**Findings.** (1) The two-stage champion (**B4v2**: general-reasoning SFT → PlayWorld SFT) beats the direct-tuning control (**A2v2**) on **all five suites across all three seeds** (Δpass +10 to +22 pp; paired permutation $p \leq 0.0004$ per seed per suite; sign-consistent 15/15); post-closure audit (v1.3) further discloses that Track B carried `modules_to_save = [lm_head, embed_tokens]` (506 adapter tensors) whereas Track A (`A1v2`/`A2v2`) ran with `modules_to_save: null` (504 LoRA tensors), confounding the termination-discipline contrast (§4.2, §7 item 8). (2) Preference optimization (DPO) on top of either route is **approximately null**, while the two-stage advantage fully survives it (B5 ≫ A2v2, 10/10 suite-metrics, $p \leq 0.0002$). (3) Verifier-rewarded online RL (**GRPO**) *regressed* the champion under two reward designs; diagnostics attribute the failure to **advantage starvation** (50–70% zero-variance reward groups) and **entropy collapse** ($0.15 \rightarrow 0.008$), producing required-component specialization on a narrow training scenario pool — reward gating recovered only the navigation suite labeled `eval_adversarial` (net +15/300 episode flips), confirming the mechanism. (4) Off-the-shelf instruct baselines fail primarily at the **format gate** (0-shot: ~96% malformed JSON), while few-shot prompting recovers the resource-free navigation suite `eval_adversarial` (.907) but not multi-step collect-and-deposit planning (ID .227).
+> **Archival Edition Note (v1.3, Amendment A-5):**
+> No v1 frozen episode, training run, adapter hash, numerical table, paired delta, p-value, bootstrap CI, or Gate G6 verdict is modified by this edition. Under Protocol Index Rule 3 ([`docs/protocols/README.md`](../../protocols/README.md)), v1.3 documents post-closure code audits clarifying three frozen suite axes (`eval_template_ood`, `eval_rule_ood`, `eval_adversarial`; `eval_comp_ood` remains genuine compositional OOD), discloses the Track-A `modules_to_save: null` asymmetry, confirms `B5`'s verified `B4v2` parent lineage, integrates the full v1 termination and GRPO post-mortem evidence into a single self-contained record, and places detailed revision history in [Appendix D](#appendix-d-revision-notes-and-document-history-v10v13).
 
-We release all run artifacts with SHA-pinned lineage (base-model revision, dataset fingerprints, parent-adapter hashes).
+---
 
-# Introduction
+## 1. Introduction
 
-Post-training pipelines for task-specialized LLM agents face a practical design question: **spend budget on general capability first, or tune directly on the target task?** Staged recipes are common practice, but controlled, seed-replicated comparisons on tasks with *exact* programmatic verification are rare at single-GPU scale.
+Post-training pipelines for task-specialized language-model agents face a concrete resource-allocation question: *under a fixed compute budget, should training first invest in general reasoning supervision before task adaptation, or tune directly on the target task?* Although staged post-training recipes are widely used in practice, controlled and seed-replicated comparisons on tasks with exact programmatic verification — and with equally rigorous reporting of negative results and engineering failures — remain scarce at single-GPU scale.
 
-- **RQ1 (headline).** Does two-stage post-training (general reasoning SFT $\rightarrow$ task SFT) transfer better to ID/OOD/adversarial planning than direct task tuning of the same base model, at matched final-stage data?
-- **RQ2.** Does verifier-mined preference optimization (DPO) add measurable gains on top of either route?
-- **RQ3.** Does verifier-rewarded online RL (GRPO) improve the champion further?
+Protocol v1 of Axiom-World evaluates three pre-registered research questions on `Qwen3-8B-Base` using BF16/SDPA LoRA adapters on a single GPU (NVIDIA RTX PRO 6000 Blackwell, 95 GB VRAM):
 
-All experiments run on a single GPU (Colab G4 runtime), Qwen3-8B-Base, LoRA adapters, with an artifact discipline (resolved configs, canonical dataset fingerprints, adapter SHA-256 lineage, frozen eval suites, mandatory eval-identity audits) designed so that every reported number is re-derivable from pinned inputs.
+- **RQ1 (Two-stage transfer):** At matched task-stage data, does two-stage post-training (general reasoning SFT $\to$ task SFT) outperform direct task tuning of the same base model across frozen planning suites?
+- **RQ2 (Offline preference optimization):** Does verifier-mined Direct Preference Optimization (DPO) yield measurable gains on top of either route?
+- **RQ3 (Verifier-rewarded online RL):** Does online Group Relative Policy Optimization (GRPO) with programmatic verifier rewards improve the two-stage champion further?
 
-**Answers:** RQ1 — yes, decisively and seed-robustly. RQ2 — no ($\approx$ null). RQ3 — no; a diagnosed negative result with a mechanistic post-mortem (§6).
+**Summary of answers and contributions.**
+Our framing is deliberately *comparative*: it measures recipe deltas under matched small budgets rather than claiming absolute task mastery ([§7](#7-threats-to-validity-audit-incidents-and-scope-bounds)). Within this boundary, the study contributes:
 
-The study’s framing is deliberately **comparative**: it measures *recipe deltas under matched budgets*, not absolute task mastery (see §7).
+1. **Seed-replicated recipe comparison with full confound disclosure ([§4](#4-rq1-two-stage-transfer-vs-direct-tuning)):** Two-stage SFT (`B4v2`) beats direct tuning (`A2v2`) across all `15/15` suite×seed cells (Gate G6 PASS), while post-closure audit ([Amendment A-5](../../protocols/v1/amendments.md)) transparently documents both narrowed suite interpretations and a Track-A adapter-contract confound.
+2. **Attested mechanistic diagnosis of LoRA termination collapse ([§5](#5-mechanistic-case-study-chat-template-termination-under-lora), [Appendix A](#appendix-a-parameterization-and-softmax-margin-analysis-of-frozen-head-lora-termination)):** A bottom-up audit chain (`x09`–`x13`) traces near-100% generation truncation on a base model to a rendering-brittle hidden-state workaround under attention/MLP-only LoRA, complemented by a softmax-margin parameterization analysis in Appendix A.
+3. **Controlled negative results on DPO and online GRPO ([§6](#6-rq2-and-rq3-offline-dpo-null-and-verifier-rewarded-grpo-regression)):** Offline DPO is $\approx$ null on both routes; online GRPO regresses the champion under two reward designs, with episode-level flip matrices (`x19`) isolating advantage starvation and entropy collapse rather than reward shape as the binding constraint.
+4. **Cryptographically enforced experimental hygiene ([Appendices B–C](#appendix-b-runs-of-record-and-cryptographic-provenance)):** Frozen fingerprint-pinned suites, SHA-256 parent-adapter lineage, and mandatory prediction-identity audits (`x20`) caught stale-weight and plumbing incidents before publication.
 
-# Environment and Evaluation
+---
 
-## PlayWorld
+## 2. Environment, Frozen Evaluation Suites, and Statistical Protocol
 
-PlayWorld is a synthetic, rule-parameterized planning world. Each episode presents a world description (locations, resources, rules such as movement costs and preconditions) and a goal; the model must emit a **structured JSON plan** (`actions` + `final_state`).
+### 2.1 PlayWorld and Deterministic Verification
 
-A deterministic verifier chain replays the plan against the true rules:
+PlayWorld is a synthetic, rule-parameterized symbolic planning environment. Each episode specifies a grid-structured world (locations, edges, resources, rules such as movement energy costs, carrying capacity, and preconditions) together with a goal; the model must emit a structured JSON plan containing `actions` and `final_state`. A deterministic transition engine replays every predicted plan against the authoritative world rules through a four-stage verifier chain:
 
-schema/format gates $\rightarrow$ per-action legality $\rightarrow$ required-component satisfaction $\rightarrow$ goal achievement.
+$$\text{schema/format gate} \;\longrightarrow\; \text{per-action legality} \;\longrightarrow\; \text{required-component satisfaction} \;\longrightarrow\; \text{goal achievement}.$$
 
-`passed` is strict; `score` $\in [0,1]$ grants graded partial credit; failures carry a reason-code taxonomy.
+The primary outcome `passed` $\in \{0, 1\}$ is strict; `score` $\in [0, 1]$ awards graded partial credit; every failing episode receives an exact deterministic reason code (e.g., `malformed_json`, `illegal_action`, `required_component_failed`).
 
-**Observability and interaction regime (v1.1 clarification).** The world description is supplied *in full* in the prompt, and the episode is scored from a *single* model output. PlayWorld v1 is therefore a fully observable, open-loop planning task. The model is never required to infer unobserved world content, nor to maintain state across interaction steps. This is a deliberate v1 design choice — it isolates the recipe comparison from state-estimation confounds — and it bounds the class of claims v1 can support (§7 item 7).
+**Observability and claim boundary.**
+In PlayWorld v1, the complete world state is supplied in the prompt and each episode is scored from a single model output. PlayWorld v1 is therefore a *fully observable, open-loop* planning benchmark: the model never infers hidden state and never interacts across multiple turns. This design isolates post-training recipe comparisons from state-estimation confounds, and simultaneously bounds all v1 claims to plan generation rather than transition-model acquisition ([§7](#7-threats-to-validity-audit-incidents-and-scope-bounds), item 7).
 
-## Frozen Evaluation Suites
+### 2.2 Frozen Evaluation Suites (with v1.3 Code-Audited Axes)
 
-Five suites $\times$ 300 episodes, generated once and frozen (`freeze_fingerprint sha256:3cdcbc30...`, hard-gated at every evaluation).
+Five evaluation suites of `300` episodes each (`1,500` total) were generated once at the scenario-family level (ruleset × world template × goal type) and frozen under manifest fingerprint `sha256:3cdcbc30c99e492c...`, which is hard-asserted at load time by every evaluation script. All evaluations use greedy decoding, a fixed chat template, and a fixed empty-think opener defined by the frozen protocol.
 
-Splits are made at the **scenario-family** level (ruleset $\times$ world template $\times$ goal type).
+Post-closure code inspection of `scripts/data/v1/build_eval_suites.py`, `scripts/data/v1/build_training_data.py`, and `src/axiom_world/worlds/playworld/scenario.py` (Amendment A-5) established that three registered suite labels overstated the held-out axes implemented by the generator, while `eval_comp_ood` remains a genuine compositional-OOD test. Table 1 records both the registered v1.4 label and the exact implemented axis side by side.
 
-| **Suite** | **Registered label (protocol v1.4)** | **Actual implemented axis (v1.3 code audit, Amendment A-5)** |
-| :-- | :-- | :-- |
-| `eval_id` | held-out instances of training families | in-distribution (`movement`, `collection`, `deposit`; 3 families) |
-| `eval_template_ood` | unseen world templates, seen rules | additional in-distribution draws from the same `_grid_world` generator, size (6), prompt template, and primitives as `eval_id` / `train-fam0–1` (different RNG seed and family ID) |
-| `eval_comp_ood` | unseen compositions of seen rule primitives | **genuine compositional OOD** (`movement`, `collection`, `capacity`, `deposit`; no training family combines `capacity` and `deposit`) |
-| `eval_rule_ood` | $\geq 1$ unseen rule primitive | second compositional-OOD draw (`energy_budget` also appears in `train-fam3` and is inert in the generator and transition engine; active mechanics match `eval_comp_ood`) |
-| `eval_adversarial` | hand-written traps (illegal-but-plausible actions, reward-hacking bait) | resource-free `reach_location` navigation (`collection` omitted $\rightarrow$ `resources=[]`; no hand-written traps or rejection bait) |
+**Table 1.** Frozen PlayWorld v1 evaluation suites (`300` episodes each; `freeze_fingerprint sha256:3cdcbc30...`). No episode, fingerprint, or recorded score changed in v1.3; the right column reflects the code-audited axes under Amendment A-5.
 
-The suites are **not difficulty-ordered on an absolute scale**: the four collect-and-deposit construction suites require building a complete multi-step plan (errors compound multiplicatively), whereas `eval_adversarial` omits resources and therefore requires only shorter `reach_location` navigation plans.
+| Suite | Registered Label (v1.4) | Code-Audited Implemented Axis (v1.3, A-5) |
+| :--- | :--- | :--- |
+| `eval_id` | Held-out instances of training families | In-distribution (`movement`, `collection`, `deposit`; 3 training families). |
+| `eval_template_ood` | Unseen world templates, seen rules | Additional in-distribution draws from the same `_grid_world` generator (size 6), prompt template, and primitives as `eval_id` / `train-fam0–1` (distinct RNG seed and family ID). |
+| `eval_comp_ood` | Unseen compositions of seen rule primitives | **Genuine compositional OOD** (`movement`, `collection`, `capacity`, `deposit`); no training family combines `capacity` and `deposit`. |
+| `eval_rule_ood` | $\ge 1$ unseen rule primitive | Second compositional-OOD draw: `energy_budget` already appears in `train-fam3` and is inert in the generator and engine; active mechanics match `eval_comp_ood`. |
+| `eval_adversarial` | Hand-written traps and reward-hacking bait | Resource-free `reach_location` navigation (`collection` omitted $\Rightarrow$ `resources=[]`); contains no hand-written traps or rejection-style scoring. |
 
-Absolute pass rates are only comparable **within** a suite, across models.
+Because the four collect-and-deposit suites require complete multi-step plans where errors compound across steps whereas `eval_adversarial` omits resources and reduces to shorter navigation trajectories, absolute pass rates are comparable only *within* a suite across models, not across suites.
 
-All evaluations use greedy decoding, a fixed chat template, and a fixed empty-think opener; the decoding profile is part of the frozen protocol.
+### 2.3 Statistical Analysis Plan
 
-## Statistics
+Every model-to-model comparison is paired at the exact episode level ($n = 300$ per suite) using `10,000`-resample paired bootstrap `95%` confidence intervals and two-sided paired sign-flip permutation tests (`10,000` iterations). Headline comparisons were pre-registered with Holm–Bonferroni family-wise control, with the final family narrowed under Amendment A-3/A-4 ([§7](#7-threats-to-validity-audit-incidents-and-scope-bounds)). Gate **G6** required strict per-suite sign consistency of the champion-versus-control pass-rate delta across all three training seeds `{42, 43, 44}`.
 
-Per-suite paired episode-level comparisons: paired bootstrap 95% CIs and sign-flip permutation tests (10,000 resamples).
+---
 
-Headline comparisons were pre-registered with Holm–Bonferroni correction; the family was reduced by Amendment v1.4 (§7).
+## 3. Experimental Arms, Data, and Adapter Contract
 
-Gate **G6** required per-suite **sign consistency** of the champion-vs-control delta across 3 seeds.
+**Base model and adapter contract.**
+All trained arms start from `Qwen/Qwen3-8B-Base` (pinned revision `49e3418f...`) using LoRA adapters over attention and MLP projections. Following the Phase-1 termination audit ([§5](#5-mechanistic-case-study-chat-template-termination-under-lora), Amendment A-1), Track B (`B1v2` $\to$ `B4v2` $\to$ `B5`/`B6`/`B6-R`) used the *v2 adapter contract* (`modules_to_save = [lm_head, embed_tokens]`, yielding `506` saved adapter tensors). Post-closure audit of the as-run notebooks (`notebooks/protocol_v1/aw_07_b4.ipynb` cell 14) and `configs/protocols/v1/a1_playworld_sft.yaml` revealed that Track A (`A1v2` $\to$ `A2v2`) trained without `modules_to_save` (`modules_to_save: null`, `504` LoRA tensors; Amendment A-5). This asymmetry is carried explicitly through all cross-track interpretations (§4, §5, §7).
 
-# Experimental Arms and Data
+**Phase-1 and Phase-2 datasets.**
+Phase 1 (`P1`) uses a pre-registered weighted mixture of public math-reasoning corpora with dataset-derived gold answers only (no synthetic LLM labels): GSM8K (`openai/gsm8k`, weight `0.6`) and MATH-algebra (`EleutherAI/hendrycks_math`, weight `0.4`), totaling `8,000` prompt-deduplicated training records plus a frozen `500`-record held-out retention suite enforced as a Stage-1 hard constraint. Phase 1 is intentionally small and math-centric — a controlled transfer intervention rather than a frontier general-capability recipe. Phase 2 uses `2,000` oracle-derived PlayWorld SFT episodes (`sha256:54fcb1d3...`) and verifier-mined preference pairs (`sha256:5856b5c5...`), all frozen on Hugging Face and fetched via SHA-verified scripts.
 
-Base model: **Qwen3-8B-Base** (revision `49e3418f...`), LoRA adapters. Track B (`B1v2` $\rightarrow$ `B4v2` $\rightarrow$ `B5`/`B6`) carried the v2 adapter contract (`modules_to_save = [lm_head, embed_tokens]`, 506 saved tensors); v1.3 audit of `notebooks/protocol_v1/aw_07_b4.ipynb` (cell 14) and `configs/protocols/v1/a1_playworld_sft.yaml` established that Track A (`A1v2` $\rightarrow$ `A2v2`) trained without `modules_to_save` (`modules_to_save: null`, 504 LoRA tensors; see §4.2 and §7 item 8).
+**Table 2.** Protocol v1.4 experimental arms, recipes, adapter tensor contracts, and experimental roles. "v2" denotes arms re-trained after fixing non-deterministic oracle tie-breaking in the SFT builder (sensitivity check confirmed `A1v2` $\approx$ `A1v1`, all n.s.).
 
-**Phase-1 (P1) data.** A pre-registered weighted mixture of public math-reasoning corpora with **dataset-derived gold answers** (never LLM-generated):
+| Arm | Training Recipe | Adapter Contract | Protocol Role |
+| :--- | :--- | :--- | :--- |
+| **C1** | Qwen3-8B-Instruct (0-shot) | Off-the-shelf | Format/planning baseline |
+| **C2** | Qwen3-8B-Instruct (3-shot) | Off-the-shelf | Prompted reference |
+| **A1v2** | Base $\to$ PlayWorld SFT | `null` (`504` tensors) | Direct route, stage 1 |
+| **A2v2** | `A1v2` $\to$ PlayWorld DPO | `null` (`504` tensors) | **Direct-route control (Track A)** |
+| **B1v2 (=P1)** | Base $\to$ GSM8K/MATH SFT | `lm_head, embed` (`506`) | Two-stage route, Phase 1 |
+| **B4v2** | `P1` $\to$ PlayWorld SFT | `lm_head, embed` (`506`) | **Two-stage champion (Track B)** |
+| **B5** | `B4v2` $\to$ PlayWorld DPO | `lm_head, embed` (`506`) | RQ2 test on champion |
+| **B6 / B6-R** | `B4v2` $\to$ GRPO (aggregate / pass-gated) | `lm_head, embed` (`506`) | RQ3 online RL tests |
 
-GSM8K (`openai/gsm8k`, weight 0.6) and MATH-algebra (`EleutherAI/hendrycks_math`, weight 0.4);
+---
 
-target 8,000 records with prompt-level dedup, 500 held out as a frozen general-retention suite (used as a Stage-1 hard constraint).
+## 4. RQ1: Two-Stage Transfer vs. Direct Tuning
 
-The mixture is deliberately small and math-centric: P1 is a *transfer intervention*, not a frontier general model.
+### 4.1 Three-Seed Confirmation (Gate G6)
 
-**Phase-2 data.** PlayWorld SFT: 2,000 oracle-derived episodes (canonical fingerprint `54fcb1d3...`); verifier-mined preference pairs (fingerprint `5856b5c5...`).
+To verify that the headline contrast was not a single-seed artifact, final-stage training of `B4v2` and `A2v2` was replicated across seeds `{42, 43, 44}` on identical SHA-pinned parents (`P1`: `b1-general-sft-v2-s42-e6e83b`; `A1v2`: `a1v2-playworld-sft-s42-269d0e`) and identical frozen data artifacts (full closure note: [`docs/experiments/v1/g6_seed_closure.md`](../../experiments/v1/g6_seed_closure.md)). Table 3 summarizes the three-seed results.
 
-All artifacts frozen on HF and consumed via sha-verified fetches.
+**Table 3.** Gate G6 three-seed confirmation on the frozen PlayWorld v1 suites (greedy decoding, $n = 300$ per suite per seed). Pass rates are mean $\pm$ sd over training seeds `{42, 43, 44}`; all `15/15` suite×seed paired deltas are positive and statistically significant.
 
-| **Arm**        | **Recipe**                                          | **Role**                                    |
-| :------------------- | :-------------------------------------------------------- | :------------------------------------------------ |
-| **C1**         | Qwen3-8B-Instruct, 0-shot                                 | off-the-shelf reference                           |
-| **C2**         | Qwen3-8B-Instruct, 3-shot                                 | prompted reference                                |
-| **A1v2**       | Base$\rightarrow$ PlayWorld SFT                         | direct route, stage 1                             |
-| **A2v2**       | A1v2$\rightarrow$ PlayWorld DPO                         | **direct-route endpoint (Track-A control)** |
-| **B1v2 (=P1)** | Base$\rightarrow$ general reasoning SFT (mixture above) | two-stage route, phase 1                          |
-| **B4v2**       | P1$\rightarrow$ PlayWorld SFT                           | **two-stage endpoint & final champion**     |
-| **B5**         | B4v2$\rightarrow$ PlayWorld DPO                         | RQ2 on champion                                   |
-| **B6 / B6-R**  | B4v2$\rightarrow$ GRPO (aggregate / pass-gated reward)  | RQ3                                               |
+| Suite | B4v2 (Two-Stage) | A2v2 (Direct) | Paired $\Delta$ (`s42 / s43 / s44`) | $p$ (perm., per seed) |
+| :--- | :---: | :---: | :---: | :---: |
+| `eval_id` | **.393 ± .013** | .186 ± .002 | +.207 / +.223 / +.193 | $\le .0001$ |
+| `eval_template_ood` | **.349 ± .005** | .207 ± .003 | +.140 / +.150 / +.137 | $\le .0001$ |
+| `eval_comp_ood` | **.329 ± .022** | .139 ± .004 | +.160 / +.203 / +.207 | $\le .0001$ |
+| `eval_rule_ood` | **.302 ± .005** | .192 ± .005 | +.100 / +.117 / +.113 | $\le .0003$ |
+| `eval_adversarial` | **.851 ± .002** | .651 ± .011 | +.210 / +.203 / +.187 | $\le .0001$ |
 
-The “v2” designation marks re-runs after the training-set freeze (the original PlayWorld SFT builder was non-deterministic in oracle-path tie-breaking; v2 re-trained affected arms on a single frozen artifact — amendment-logged).
+**Gate G6 verdict: PASS (`15/15` positive, all $p \le 0.0003$).**
+Mean-score deltas mirror pass-rate deltas across all suites (`eval_id` `+.133` to `+.147`; `eval_adversarial` `+.185` to `+.207`; all $p = 0.0001$, with paired-bootstrap `95%` CIs excluding zero everywhere). The smallest per-suite delta across any seed (`+10.0 pp` on `eval_rule_ood` `s42`) is roughly five times larger than the maximum seed standard deviation (`0.022`).
 
-A sensitivity check found A1v2 $\approx$ A1v1 on all suites (all n.s.), confirming the freeze itself did not move results.
+### 4.2 Seed Stability, Error Taxonomy, and Confound Boundary
 
-B6-R is *not* an engineering re-run: it is a protocol-permitted reward-design revision (pass-gated reward) made after diagnosing B6’s aggregate-reward mismatch, with everything else held fixed.
+Direct paired tests comparing reseeded `B4v2` checkpoints (`s43`, `s44`) against the `s42` run of record show zero regressions across all five suites: `18` of `20` suite-metric comparisons are non-significant ($|\Delta\text{pass}| \le .013$, $p \ge .52$), and the only two deviations are slight gains on `eval_comp_ood` (`s43` `+.037`, perm. $p = .063$ / bootstrap CI excluding `0`; `s44` `+.040`, $p = .041$).
 
-# Headline Result (RQ1): Two-Stage Beats Direct Tuning, Robustly Across Seeds
+Error taxonomies clarify how the two tracks fail. `B4v2`'s errors are almost exclusively semantic (`required_component_failed`; format-gate failures $\approx 0$; `0` truncated outputs), whereas `A2v2` retains both a format-fragility tail (e.g., at `s43`: `57` malformed-JSON failures on `eval_adversarial` and `55` on `eval_rule_ood`) and pervasive output truncation ($\sim 1{,}490/1{,}500$ episodes reaching the token cap with degenerate post-JSON continuations). Across evaluated suites, `B4v2` also exhibits higher legal-action rates ($\approx .69\text{--}.77$ vs. $.66\text{--}.72$), consistent with stronger procedural planning competence. However, because Track B carried `modules_to_save = [lm_head, embed_tokens]` whereas Track A trained with `modules_to_save: null` (Amendment A-5), the clean-termination difference between routes is directly confounded with the adapter-contract asymmetry and cannot be attributed solely to Phase-1 data volume (§5, §7 item 8).
 
-## Three-Seed Final (Gate G6)
+### 4.3 Off-the-Shelf Reference Baselines
 
-Final-stage training of B4v2 and A2v2 was re-run with seeds 43 and 44 on identical sha-pinned parents:
+Table 4 places the trained endpoints alongside zero-shot (`C1`) and three-shot (`C2`) `Qwen3-8B-Instruct` references at seed `42`.
 
-P1: `b1-general-sft-v2-s42-e6e83b`
+**Table 4.** Seed-42 pass rates comparing off-the-shelf instruct references (`C1`, `C2`) against direct task SFT (`A1v2`) and the two-stage champion (`B4v2`).
 
-A1v2: `a1v2-playworld-sft-s42-269d0e`
+| Suite | C1 (0-shot) | C2 (3-shot) | A1v2 (Task SFT) | B4v2 (Two-Stage) |
+| :--- | :---: | :---: | :---: | :---: |
+| `eval_id` | .000 | .227 | .167 | **.393** |
+| `eval_template_ood` | .000 | .200 | .190 | **.350** |
+| `eval_comp_ood` | .000 | .137 | .137 | **.303** |
+| `eval_rule_ood` | .000 | .137 | .183 | **.297** |
+| `eval_adversarial` | .323 | **.907** | .590 | .853 |
 
-Parent adapter hashes were cross-checked against child lineage pins and identical frozen data were used.
+`C1` fails almost completely at the format gate ($\sim 96\%$ malformed JSON on the four collect-and-deposit suites). Three-shot prompting (`C2`) recovers JSON formatting enough to reveal a weak multi-step planner (`eval_id` `.227`, `eval_comp_ood` `.137`) while achieving the highest pass rate on `eval_adversarial` (`.907`), which under the v1.3 suite audit consists of shorter resource-free `reach_location` navigation rather than hand-written rejection traps. This reinforces why `eval_adversarial` cannot be read as a general multi-step planning proxy.
 
-Pass rate, mean $\pm$ sd over seeds $\{42,43,44\}$:
+---
 
-| **Suite**       | **B4v2 (two-stage)**  | **A2v2 (direct)** | **$\Delta$ per seed (42/43/44)** | **$p$ (perm., per seed)** |                |
-| :-------------------- | :-------------------------- | :---------------------- | :--------------------------------------------------------------------------- | :------------- |
-| `eval_id`           | **.393 $\pm$ .013** | .186$\pm$ .002        | +.207 / +.223 / +.193                                                        | $\leq .0001$ |
-| `eval_template_ood` | **.349 $\pm$ .005** | .207$\pm$ .003        | +.140 / +.150 / +.137                                                        | $\leq .0001$ |
-| `eval_comp_ood`     | **.329 $\pm$ .022** | .139$\pm$ .004        | +.160 / +.203 / +.207                                                        | $\leq .0001$ |
-| `eval_rule_ood`     | **.302 $\pm$ .005** | .192$\pm$ .005        | +.100 / +.117 / +.113                                                        | $\leq .0003$ |
-| `eval_adversarial`  | **.851 $\pm$ .002** | .651$\pm$ .011        | +.210 / +.203 / +.187                                                        | $\leq .0001$ |
+## 5. Mechanistic Case Study: Chat-Template Termination under LoRA
 
-**Verdict: G6 PASS (15/15 suite$\times$seed deltas positive; all significant).**
+A mid-campaign engineering failure in Phase 1 (`aw_05`) produced one of Protocol v1's most generalizable findings for fine-tuning base checkpoints with LoRA (standalone engineering note: [`docs/experiments/v1/adapter_contract_termination.md`](../../experiments/v1/adapter_contract_termination.md)). Rather than merely patching the configuration, we executed a four-stage bottom-up diagnostic chain (`x10`–`x13`) that both localized the failure mechanism and established permanent weight-attestation infrastructure for the project.
 
-Mean-score deltas mirror pass-rate deltas (ID +.133–.147, adversarial +.185–.207, all $p = 0.0001$; paired-bootstrap CIs exclude zero everywhere).
+### 5.1 Symptom Invisible to Aggregate Training Loss
 
-## Failure Analysis
+Early Phase-1 SFT adapters trained with the standard attention/MLP LoRA target set (`q/k/v/o_proj`, `gate/up/down_proj`; `504` tensors) converged smoothly on aggregate cross-entropy loss, yet suffered catastrophic generation-side failure on PlayWorld transfer probes: `B1-probe` (`fd3d91`) truncated on **`1,500 / 1,500`** episodes (`10–65` malformed-JSON failures per suite; `eval_id` pass `.133`), and `B2-probe` (`0276f7`) truncated on **`1,499 / 1,500`** episodes (`119–216` malformed-JSON failures per suite; `eval_id` pass `.070`). Nearly every response ran to the `1,024`-token generation cap because the model failed to emit the ChatML terminal token `<|im_end|>` (token ID `151645`).
 
-**Champion seed stability (direct paired tests, s43/s44 vs the s42 run of record).**
+### 5.2 Bottom-Up Audit Chain and Measurement Attestation
 
-No suite regresses in either reseed: 18 of 20 suite-metric comparisons are n.s. ($|\Delta\mathrm{pass}| \leq .013$, $p \geq .52$).
+1. **Stop-logit probe anomaly (`x10`):** Teacher-forcing gold contexts to the terminal position showed the base model placing $p(\texttt{<|im\_end|>}) = 0.0$ (rank `90k–141k`, probability mass on `\n`, `####`, `<|endoftext|>`). Strikingly, the first `x10` run returned *byte-identical* garbage-token distributions for independently trained `B1` and `B2` ($p(\texttt{<|im\_end|>}) \approx 3 \times 10^{-4}$), immediately flagging the measurement path itself as suspect.
+2. **Weight-level integrity check (`x11`):** Hashing safetensors files and pairwise tensor deltas proved that `B1` (`a67e274c...`) and `B2` (`f4d158dd...`) differed on all `504/504` tensors ($\max |\Delta| = 0.038$) and confirmed that neither `lm_head` nor `embed_tokens` was trainable. A live forward diff reproduced abnormally flat output entropy (`8.0` vs. `3.7` nats base), isolating a corrupted loading/session state in `x10`.
+3. **Weight-attested probing (`x12`):** Re-running the probe while attesting disk SHA, live-LoRA SHA, and outputs resolved the identical-logits artifact (`B1` live `2999b9c4...`, `B2` live `b58df856...`). Under attested loading, both pre-fix adapters still placed only $p \approx 10^{-4}\text{--}10^{-6}$ on `<|im_end|>` under the probe rendering (`B1` rank `45–178`; `B2` rank `332–11,195`).
+4. **Trained-rendering token-level NLL (`x13`):** Measuring next-token NLL on the exact training rendering under attested loading separated base deficits from rendering brittleness (Table 5).
 
-The two exceptions are *small improvements* on comp-OOD (s43 +.037, perm. $p=.063$ / bootstrap CI excl. 0; s44 +.040, $p=.041$).
+**Table 5.** Attested bottom-up termination audit (`x13` token-level NLL and downstream PlayWorld generation probes) before and after widening the adapter contract to `modules_to_save = [lm_head, embed_tokens]`.
 
-Combined with the mean $\pm$ sd table, the champion is stable and the headline gap ($\sim$10–22 pp) exceeds seed noise by roughly an order of magnitude.
+| Checkpoint / Contract | Content NLL | $p(\texttt{<\|im\_end\|>})$ | Terminal NLL | Stop Rank | PW Truncations |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| Base (`Qwen3-8B-Base`) | 1.261 | 0.000 | 21.630 | 90k–127k | — |
+| Pre-fix `B1` (`b08a2c`, 504) | 0.170 | 0.922† | 0.082 | 1 | 1,500 / 1,500 |
+| Pre-fix `B2` reh. (`10ecce`, 504) | 0.338 | 0.119 | 3.440 | 2–17 | 1,499 / 1,500 |
+| Post-fix `B1v2` (`e6e83b`, 506) | — | **0.922** | **0.080** | **1** | **0 / 1,500** |
+| Post-fix `B2v2` (`9293e7`, 506) | — | **0.918** | **0.086** | **1** | **0 / 1,500** |
 
-Failure taxonomies show *why* the routes differ.
+<sub>† Under `x13`'s exact training rendering, pre-fix `B1` reached $p = 0.922$, yet the identical attested adapter collapsed to $p \approx 3 \times 10^{-4}$ (rank `45–178`) under `x12`'s probe rendering. Post-fix Phase-1 held-out retention accuracies reached `.844` (`B1v2`, `4/500` truncations) and `.834` (`B2v2`, `13/500` truncations); post-fix PlayWorld probe evaluations (`a7a47a`, `cd89fd`) recorded `0` truncations and `0` runaways.</sub>
 
-B4v2’s failures are almost purely semantic (`required_component_failed`; format-gate failures $\approx 0$; 0 truncated outputs),
+### 5.3 Diagnosis, Fix, and Empirical Scope Boundary
 
-while A2v2 retains a format-fragility tail (e.g. s43: 57 malformed-JSON failures on adversarial, 55 on rule-OOD) and pervasive output truncation ($\sim$1,490/1,500 episodes hit the token cap — the direct-route model appends degenerate continuations after its JSON).
+Table 5 rules out a naive impossibility claim: pre-fix `B1` *did* reach rank-1 stop probability ($p = 0.922$) on its exact training rendering through hidden-state adaptation alone, proving that attention/MLP-only LoRA is not mathematically incapable of driving `<|im_end|>`. Rather, leaving the output/embedding vocabulary geometry frozen forced an indirect, rendering-sensitive hidden-state workaround that degraded sharply under slight rendering shifts (`x12`: $0.922 \to 3 \times 10^{-4}$), under the rehearsal data mix (`B2`: $0.922 \to 0.119$), and during free-running PlayWorld generation (`1,500/1,500` truncations).
 
-Together with Track B's trainable `lm_head`/`embed_tokens` contract (see below), the two-stage route exhibits:
+Making `lm_head` and `embed_tokens` directly trainable alongside LoRA (`modules_to_save: [lm_head, embed_tokens]`; both included because the base model ties word embeddings) provided a direct parameter path into output-vocabulary geometry (formalized in [Appendix A](#appendix-a-parameterization-and-softmax-margin-analysis-of-frozen-head-lora-termination)). On Track B, rehearsal stop probability recovered immediately ($0.119 \to 0.918$, terminal NLL $3.440 \to 0.086$), PlayWorld probe truncations dropped from `100%` to `0/1,500`, and the champion lineage (`B4v2` across seeds `{42, 43, 44}`) maintained $\approx 0$ truncations. As disclosed under Amendment A-5, Track A (`A1v2`/`A2v2`) was later found to have retained `modules_to_save: null`, which directly explains why `A2v2` retained its $\sim 1{,}490/1{,}500$ truncation tail.
 
-$a$ clean sequence termination and format discipline (confounded with the Track-B vs. Track-A `modules_to_save` difference disclosed below), and
+---
 
-$b$ higher legal-action rates across the evaluated suites ($\approx .69$–$.77$ vs $.66$–$.72$),
+## 6. RQ2 and RQ3: Offline DPO (Null) and Verifier-Rewarded GRPO (Regression)
 
-consistent with stronger procedural planning competence, while the termination gap cannot be attributed solely to Phase-1 data volume.
+### 6.1 RQ2: Offline Preference Optimization Is Approximately Null
 
-**The adapter-contract prerequisite (with v1.3 Track-A disclosure).**
+Verifier-mined preference pairs were constructed on both routes and used for offline DPO (`B4v2` $\to$ `B5`; `A1v2` $\to$ `A2v2`). Table 6 reports seed-42 pass rates and paired permutation tests across all five frozen suites.
 
-The termination/format axis was itself the subject of a mid-campaign engineering finding that conditions all results above:
+**Table 6.** RQ2 offline DPO comparison at seed 42 ($n = 300$ per suite, paired permutation $p$-values). Preference optimization yields no construction-suite gain on either route while the two-stage advantage fully survives (`B5` $\gg$ `A2v2`, `10/10` suite-metrics).
 
-with a standard LoRA target set (attention/MLP projections only), fine-tuned models systematically failed to emit the chat template’s terminal tokens and think-block delimiters — outputs ran to the token cap with degenerate continuations, indistinguishable at the loss level but catastrophic at the verifier’s format gate.
+| Suite | B4v2 | B5 (`B4v2→DPO`) | $\Delta$ `B5−B4v2` ($p$) | A2v2 | $\Delta$ `B5−A2v2` ($p$) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `eval_id` | .393 | .380 | −.013 (.59) | .187 | **+.193 (.0001)** |
+| `eval_template_ood` | .350 | .337 | −.013 (.64) | .210 | **+.127 (.0001)** |
+| `eval_comp_ood` | .303 | .293 | −.010 (.71) | .143 | **+.150 (.0001)** |
+| `eval_rule_ood` | .297 | .307 | +.010 (.73) | .197 | **+.110 (.0002)** |
+| `eval_adversarial` | .853 | .817 | **−.037 (.047)** | .643 | **+.173 (.0001)** |
 
-A bottom-up audit chain (x09 termination audit $\rightarrow$ x10 stop-logit probe $\rightarrow$ x13 trained-token NLL) localized the failure to special/control tokens whose embeddings and output logits are frozen under adapter-only training while the surrounding distribution shifts.
+On the champion (`B4v2` $\to$ `B5`), no collect-and-deposit suite moves significantly ($|\Delta| \le .013$, all $p \ge .59$), and the sole significant change is a small decrease on `eval_adversarial` (`−.037`, $p = .047$). On the direct route (`A1v2` $\to$ `A2v2`), no suite reaches significance ($|\Delta\text{pass}| \le .017$, all $p \ge .36$). Crucially, verifier-mined pair yield was *higher* on the champion (`.675` vs. `.447`), ruling out pair scarcity as the cause of the null effect. The pre-registered two-stage contrast survives DPO intact on `10/10` suite-metrics ($p \le .0002$; mean-score deltas `+.123` to `+.212`). Because a random-pair control for an approximately null effect is uninformative, `E-RANDPAIR` was formally descoped under Amendment A-3.
 
-Adding `lm_head` and `embed_tokens` to `modules_to_save` (the “v2 adapter contract”) resolved termination on Track B (`B1v2` $\rightarrow$ `B4v2` $\rightarrow$ `B5`/`B6`, 506 saved adapter tensors) without touching task semantics.
+### 6.2 RQ3: Verifier-Rewarded GRPO Regresses Across Two Reward Designs
 
-A detailed write-up with the audit evidence is maintained separately in
+We tested two controlled GRPO variants starting from the exact same `B4v2` parent (seed `42`, `2,000` steps, identical scenario pools, HF `generate` rollouts, differing only in `reward_mode`): `B6` with aggregate graded reward (`verifier_reward_hybrid`), and `B6-R` with a pass-gated reward ($\text{pass} \mapsto 0.5 + 0.5\cdot\text{score}$; $\text{fail} \mapsto 0.1\cdot\text{score}$; closure record: [`docs/experiments/v1/b6_grpo_closure.md`](../../experiments/v1/b6_grpo_closure.md)). Tables 7 and 8 present the audited evaluation outcomes (`8791aa`) and the single-variable reward-gating contrast.
 
-`docs/experiments/v1/adapter_contract_termination.md`.
+**Table 7.** RQ3 online GRPO outcomes at seed 42 ($n = 300$ per suite, `10,000`-resample paired permutation and bootstrap `95%` CIs for audited `B6-R` `8791aa` vs. `B4v2`). Both GRPO variants regress the champion.
 
-**(v1.3 correction, Amendment A-5.)** Earlier revisions of this report stated that the v2 adapter contract was applied uniformly to *all* arms and read `A2v2`'s ~1,490/1,500 output-truncation tail as a residual of direct tuning even under the v2 contract. Post-closure inspection of `notebooks/protocol_v1/aw_07_b4.ipynb` (cell 14), `configs/protocols/v1/a1_playworld_sft.yaml`, and the saved adapter tensor counts established that **Track A (`A1v2` $\rightarrow$ `A2v2`) actually ran without `modules_to_save` (`modules_to_save: null`, 504 LoRA tensors)**. Consequently, `A2v2`'s truncation tail is directly confounded with the absent `modules_to_save` contract on Track A rather than isolating a pure Phase-1 data-volume effect (§7 item 8).
+| Suite | B4v2 (`pass / sc.`) | B6 `pass` ($\Delta$, $p$) | B6-R (`pass / sc.`) | $\Delta$ `B6-R−B4v2` `[95% CI]` | $p$ (`B6-R`) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `eval_id` | .393 / .593 | .253 (**−.140**, .0002) | .233 / .530 | **−.160** `[−.227, −.090]` | .0001 |
+| `eval_template_ood` | .350 / .559 | .210 (**−.140**, .0001) | .213 / .518 | **−.137** `[−.203, −.070]` | .0001 |
+| `eval_comp_ood` | .303 / .546 | .217 (**−.087**, .024) | .233 / .533 | −.070 `[−.140, .000]` | .055 |
+| `eval_rule_ood` | .297 / .513 | .260 (−.037, .35) | .240 / .513 | −.057 `[−.123, +.010]` | .114 |
+| `eval_adversarial` | .853 / .951 | .750 (**−.103**, .0001) | .800 / .929 | **−.053** `[−.100, −.007]` | .032 |
 
-## Reference Rows (s42, Off-the-Shelf)
+**Table 8.** Single-variable pass-gating contrast (`B6-R` minus `B6`) and episode-level flip audit (`x19`). Pass-gating rescues only `eval_adversarial` and leaves collect-and-deposit regressions unchanged.
 
-| **Suite (pass)** | **C1: Instruct 0-shot** | **C2: Instruct 3-shot** | **A1v2 (task SFT only)** | **B4v2** |
-| :--------------------- | :---------------------------- | :---------------------------- | :----------------------------- | :------------- |
-| `eval_id`            | .000                          | .227                          | .167                           | **.393** |
-| `eval_template_ood`  | .000                          | .200                          | .190                           | **.350** |
-| `eval_comp_ood`      | .000                          | .137                          | .137                           | **.303** |
-| `eval_rule_ood`      | .000                          | .137                          | .183                           | **.297** |
-| `eval_adversarial`   | .323                          | **.907**                | .590                           | .853           |
+| Suite | Pass $\Delta$ (`B6-R − B6`) | $p$ (perm.) | `x19` Net Episode Flips |
+| :--- | :---: | :---: | :--- |
+| `eval_adversarial` | **+.050** | **.016** | **+15 / 300** (25 fail$\to$pass, 10 pass$\to$fail) |
+| `eval_comp_ood` | +.017 | .491 | within $\pm 6$ (noise) |
+| `eval_template_ood` | +.003 | 1.000 | within $\pm 6$ (noise) |
+| `eval_id` | −.020 | .291 | within $\pm 6$ (noise) |
+| `eval_rule_ood` | −.020 | .309 | within $\pm 6$ (noise) |
 
-C1 fails at the format gate (malformed JSON on $\sim$96% of construction episodes).
+The audited `B6-R` run of record (`8791aa`) passed the `x09jr` trace check (`1,500` unique rows, truncation rate `0.0007`, `0` empty predictions) and also regressed mean graded score significantly on `eval_id` (`−.063`, $p = .013$) and `eval_adversarial` (`−.022`, $p = .031$). Aggregate-reward `B6` likewise trailed offline-DPO `B5` significantly on ID, template, and adversarial suites (e.g., `eval_id` `−.127`, $p = .0008$).
 
-C2 fixes formatting well enough to reveal a real but weak planner — and scores highest on `eval_adversarial` (.907), which under the v1.3 suite audit consists of shorter, resource-free `reach_location` navigation episodes rather than hand-written rejection traps.
+### 6.3 Mechanistic Post-Mortem: Advantage Starvation and Entropy Collapse
 
-This reinforces the evaluation caveat in the frozen-suites description: pass rate on `eval_adversarial` is not a general multi-step planning proxy.
+Three lines of telemetry and trace evidence isolate why online GRPO failed despite healthy optimization dynamics (training reward climbed $0.002 \to 0.5\text{--}0.7$, clipped ratio $\to 0$, completion length stable at $\sim 90$ tokens):
 
-# RQ2: Preference Optimization Is $\approx$ Null on This Task
+1. **Partial-credit reward hacking under `B6` (repaired locally by `B6-R`):** Under aggregate scoring, `40–50%` of failing `eval_adversarial` episodes scored $> 0.8$ — the policy harvested high partial credit without strictly passing. Switching to pass-gated rewards (`B6-R`) produced a significant `+5.0 pp` recovery exclusively on `eval_adversarial` (`+15/300` net flips, $p = .016$; Table 8), while leaving all four collect-and-deposit suites unchanged within $\pm 6$ net flips. A residual near-miss cluster persists under `B6-R` (`6/10` adversarial pass$\to$fail episodes in $[0.8, 1.0)$) but is reward-gated to $\le 0.1\cdot\text{score}$ during training.
+2. **Specialization via required-component drop:** Notably, `B6-R`'s mean graded scores stayed close to `B4v2` (`eval_rule_ood` identical at `.513`; legal-action rates higher than `B4v2` at `.77–.99`), yet `100%` of parent-pass $\to$ `B6-R`-fail regressions across all suites failed with `required_component_failed` (bimodal score clusters in $[0.2, 0.4)$ and $[0.8, 1.0)$, with positive length deltas `+23` to `+36` characters ruling out style-shortening).
+3. **Binding constraint — advantage starvation and entropy collapse:** During the second half of training, `frac_reward_zero_std` rose to `50–70%` (zero-gradient prompt groups causing frequent `grad_norm = 0` steps), while policy entropy collapsed by nearly $20\times$ ($0.15 \to 0.008$ nats/token). Late updates were driven by a shrinking minority of prompts, over-specializing the policy to the narrow training pool and eroding held-out coverage.
 
-Per-suite pass rates at s42 and paired tests:
+Consequently, the GRPO arm was closed with `B4v2` retained as champion (Amendment A-2). Because advantage-estimator swaps such as RLOO share the same group-relative zero-variance structure, `E-RLOO` was formally descoped (Amendment A-3). Rescuing online RL requires data-side diversity/curriculum and explicit regularization (KL-to-parent, entropy control, SFT replay), all outside Protocol v1 scope and carried forward as pre-registered guardrails in Protocol v2 ([§8](#8-conclusions-and-research-program-outlook)).
 
-| **Suite (pass)** | **B4v2** | **B5 (B4v2$\rightarrow$DPO)** | **$\Delta$ vs B4v2 ($p$)** | **A2v2** | **$\Delta$ B5$-$A2v2 ($p$)** |                            |      |                         |
-| :--------------------- | :------------- | :--------------------------------------------------------------------------------------------------------------------------------------- | :------------------------- | :--- | :---------------------- |
-| `eval_id`            | .393           | .380                                                                                                                                     | $-.013$ (.59)            | .187 | **+.193 (.0001)** |
-| `eval_temp_ood`      | .350           | .337                                                                                                                                     | $-.013$ (.64)            | .210 | **+.127 (.0001)** |
-| `eval_comp_ood`      | .303           | .293                                                                                                                                     | $-.010$ (.71)            | .143 | **+.150 (.0001)** |
-| `eval_rule_ood`      | .297           | .307                                                                                                                                     | +.010 (.73)                | .197 | **+.110 (.0002)** |
-| `eval_adversar`      | .853           | .817                                                                                                                                     | **$-.037$ (.047)** | .643 | **+.173 (.0001)** |
+---
 
-- **On the champion:** no construction suite moves (all $|\Delta| \leq .013$, n.s.); the only significant effect is a small **adversarial pass decrease** ($-.037$, $p=.047$), the single isolated significant result in the DPO family.
-- **On the direct route** (A1v2 $\rightarrow$ A2v2): no suite reaches significance ($|\Delta\mathrm{pass}| \leq .017$, all $p \geq .36$).
-- **The pre-registered two-stage-vs-direct contrast fully survives DPO on both sides:** B5 $\gg$ A2v2 on 10/10 suite-metrics ($p \leq .0002$; mean-score deltas $+.123$ to $+.212$).
+## 7. Threats to Validity, Audit Incidents, and Scope Bounds
 
-Verifier-mined pair quality was *higher* on the champion (mining yield .675 vs .447), so the null is not explained by pair scarcity.
+1. **Comparative, not absolute, claims.** Champion pass rates remain modest on the four collect-and-deposit suites (`.30–.39` at 8B/LoRA/`2k`-episode scale). Protocol v1 gates (G1–G6) test comparative recipe deltas under matched small budgets, never absolute task mastery.
+2. **Scale and domain scope.** All runs use a single 8B base model, LoRA adapters, one synthetic world, and `300` episodes per suite; external transfer to real-world agent benchmarks is untested here.
+3. **Reseeding scope and descoped ablations.** Gate G6 replicated final-stage training of `B4v2` and `A2v2` only; upstream stages (`P1`, `A1v2`, pair mining) and `B5`/`B6`/`C` rows are single-seed. Pre-registered ablations (`E-RLOO`, `E-RANDPAIR`, `E-QLORA`, `E-ATTN`, `E-RULE`, LogosP breadth) were withdrawn under Amendments A-3/A-4 and are recorded explicitly as *not run*.
+4. **Documented infrastructure incidents (zero effect on final numbers).**
+   - *Stale hub weights (`B6-R`):* Early evaluation `f1854f` scored stale weights, caught immediately by `x20` (`1.0` prediction-identical rate with `B6`) and excluded; the audited run of record is `8791aa`.
+   - *Missing baseline fetch (Gate G6):* An interim `x21` aggregation consumed an unmaterialized `b4v2-s42` summary, producing a spurious FAIL; the final record enforces hard-gated per-entry adapter and freeze-fingerprint assertions.
+   - *Stability baseline binding:* Two champion-stability analyses initially bound an incorrect baseline and were re-run against verified `s42` evaluation `7308ee`.
+5. **Dataset non-determinism (remediated).** Early oracle tie-breaking was non-deterministic; the dataset was frozen once and affected arms were re-trained as "v2" (`A1v2` $\approx$ `A1v1`, all n.s.).
+6. **Evaluation suite axes vs. registered labels (Amendment A-5).** As detailed in Table 1, `eval_template_ood` is an additional ID draw, `eval_rule_ood` is a second compositional-OOD draw (inert `energy_budget`), and `eval_adversarial` is resource-free `reach_location` navigation without hand-written traps. Only `eval_comp_ood` (and by mechanics `eval_rule_ood`) tests genuine compositional OOD; Protocol §6 criteria citing `eval_adversarial` or `eval_rule_ood` must be read with this narrowing.
+7. **Open-loop, fully observable claim bound.** Because every episode supplies the full world state in one prompt and scores a single plan, v1 establishes recipe transfer for *plan generation*, not acquisition of a *transition model*. Distinguishing the two requires partial observability and closed-loop counterfactual intervention.
+8. **Track-A adapter contract asymmetry (Amendment A-5).** Track B carried `modules_to_save = [lm_head, embed_tokens]` (`506` tensors) whereas Track A (`A1v2` $\to$ `A2v2`) trained with `modules_to_save: null` (`504` tensors). Thus `A2v2`'s $\sim 1{,}490/1{,}500$ truncation tail is directly confounded with this contract difference. Within-Track-B comparisons (`B5` vs. `B4v2`; `B6`/`B6-R` vs. `B4v2`) are unaffected because all Track-B arms share the `506`-tensor contract.
 
-Interpretation: with a strict programmatic verifier and an SFT stage that already fits the format and rule surface, offline preference deltas carry little additional trainable signal at this scale.
+---
 
-The random-pair mining control (E-RANDPAIR) was de-scoped accordingly (Amendment v1.4): a control for a $\sim$ null effect is uninformative.
+## 8. Conclusions and Research Program Outlook
 
-# RQ3: Verifier-Rewarded GRPO — a Diagnosed Negative Result
+**Protocol v1 conclusions.**
+Under frozen, deterministically verified planning evaluation at single-GPU LoRA scale:
 
-## Outcome
+1. General-reasoning SFT before task SFT (`B4v2`) delivers large, seed-robust gains over direct tuning (`A2v2`) across all `15/15` suite×seed cells, with the termination component explicitly bounded by the Track-A `modules_to_save` confound.
+2. Attention/MLP-only LoRA on a base checkpoint exhibits rendering-brittle chat-template termination; widening `modules_to_save` to include `lm_head` and `embed_tokens` restores robust stop behavior across training mixtures.
+3. Offline DPO is approximately null on both routes despite high verifier-mined pair yield, while unregularized verifier-rewarded GRPO regresses the champion via advantage starvation and entropy collapse — a failure that reward gating alone relocates rather than resolves.
 
-Two GRPO variants on top of B4v2, sharing frozen scenario pools and decoding.
+**Forward program outlook (Protocol v2 and beyond).**
+To separate causal axes that Protocol v1 intentionally held fixed, the forward research roadmap ([`docs/roadmap.md`](../../roadmap.md), [`docs/protocols/README.md`](../../protocols/README.md)) organizes Protocol v2 into four attributable subtracks followed by a candidate v3 representation phase (Table 9). Shared simulator, verifier, and lineage machinery may be reused across tracks, while scientific interventions, frozen evaluation suites, and historical baselines remain strictly separated by dated pre-registrations and amendments. In particular, the v1 GRPO diagnostics directly motivate pre-registered zero-variance and entropy abort guardrails in downstream online-RL tracks, and multi-GPU execution is introduced only where genuine rollout/interaction workload scaling demands it rather than through artificial model-size inflation.
 
-Per-suite pass rates at s42 (B6-R rates derived exactly from the episode-paired flip matrices of the audited run of record `8791aa`; see Appendix A):
+**Table 9.** Forward Axiom-World research program as synchronized at Technical Report v1.3 (`2026-12-15`; full specifications maintained in [`docs/roadmap.md`](../../roadmap.md)).
 
-| **Suite**       | **B4v2 pass / score** | **B6 pass ($\Delta$, $p$)** | **B6-R pass / score ($\Delta$pass)** |  |
-| :-------------------- | :-------------------------- | :----------------------------------------------------------------------------------- | :- |
-| `eval_id`           | .393 / .593                 | .253 (**$-.140$**, .0002)   | .233 / .530 ($-.160$)                        |  |
-| `eval_template_ood` | .350 / .559                 | .210 (**$-.140$**, .0001)   | .213 / .518 ($-.137$)                        |  |
-| `eval_comp_ood`     | .303 / .546                 | .217 (**$-.087$**, .024)    | .233 / .533 ($-.070$)                        |  |
-| `eval_rule_ood`     | .297 / .513                 | .260 ($-.037$, .35)         | .240 / .513 ($-.057$)                              |  |
-| `eval_adversarial`  | .853 / .951                 | .750 (**$-.103$**, .0001)   | .800 / .929 ($-.053$)                        |  |
+| Track | Status at v1.3 (`2026-12-15`) | Primary Controlled Scientific Axis |
+| :--- | :--- | :--- |
+| **v2-CLB** | Protocol frozen (`2026-08-30`); Cycle 1 in progress | Partial observability, explicit belief maintenance, closed-loop counterfactual transition error, and calibrated uncertainty from frozen v1 parents (`B4v2`, `A2v2`). |
+| **v2-AP** | Planned; first unit planned, not protocolized | General capability and task post-training scaling (starting with regularized verifier-grounded online RL on PlayWorld v1) with the world held fixed. |
+| **v2-IT** | Planned; first unit to be registered | Decision-time computation (sequential Monte Carlo and matched search over partial plans on PlayWorld v1) with model weights and world held fixed. |
+| **v2-WE** | Planned; not protocolized | World-complexity scaling (horizon, state space, dynamics) with agent capability held fixed across primary comparisons. |
+| **v3** | Candidate / later; diagnostic planned | Executable world representations (*world-models-as-code*) and discriminating hypothesis-testing interventions evaluated against deterministic simulators. |
 
-B6-R pass rates from the audited `8791aa` summary agree exactly with the episode-paired flip-matrix reconstruction.
+---
 
-Notably, B6-R’s *mean scores* sit much closer to B4v2 than its pass rates (rule-OOD score is identical at .513; legal-action rates are *higher* than B4v2 on OOD suites, .77–.99):
+## References
 
-the GRPO policy remains a competent partial planner but loses precisely the required-component completion that strict passing demands — the score/pass wedge that the pass-gated reward was built to close at training time, visible here surviving into evaluation.
+1. K. Cobbe et al. "Training Verifiers to Solve Math Word Problems." arXiv:2110.14168, 2021. (GSM8K)
+2. D. Hendrycks et al. "Measuring Mathematical Problem Solving with the MATH Dataset." arXiv:2103.03874, 2021.
+3. E. J. Hu et al. "LoRA: Low-Rank Adaptation of Large Language Models." arXiv:2106.09685, 2021.
+4. R. Rafailov et al. "Direct Preference Optimization: Your Language Model is Secretly a Reward Model." arXiv:2305.18290, 2023.
+5. Z. Shao et al. "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models." arXiv:2402.03300, 2024. (GRPO)
+6. Qwen Team. "Qwen3 Technical Report." arXiv:2505.09388, 2025.
+7. L. von Werra et al. "TRL: Transformer Reinforcement Learning." [github.com/huggingface/trl](https://github.com/huggingface/trl), 2020–.
+8. S. Mangrulkar et al. "PEFT: Parameter-Efficient Fine-Tuning." [github.com/huggingface/peft](https://github.com/huggingface/peft), 2022–.
+9. Y. Zhao et al. "PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel." arXiv:2304.11277, 2023.
+10. S. Rajbhandari et al. "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models." arXiv:1910.02054, 2019.
 
-B6 is also significantly below B5 on ID/template/adversarial (e.g. ID $-.127$, $p=.0008$).
+---
 
-The GRPO arm was **closed with champion unchanged** (`docs/experiments/v1/b6_grpo_closure.md`).
+## Appendix A. Parameterization and Softmax-Margin Analysis of Frozen-Head LoRA Termination
 
-## Mechanism
+This appendix formalizes the *empirical capacity and parameterization argument* underlying [§5](#5-mechanistic-case-study-chat-template-termination-under-lora) (originally maintained in [`docs/experiments/v1/adapter_contract_termination.md`](../../experiments/v1/adapter_contract_termination.md)). It explains why attention/MLP-only LoRA provides an indirect, rendering-sensitive path for learning terminal control-token emission; it is explicitly **not** a formal impossibility proof.
 
-1. **Aggregate-reward mismatch (B6):** 40–50% of failing adversarial episodes scored $>0.8$ — the policy learned to *almost pass*, harvesting partial credit.
+### A.1 Hidden-State-Only Perturbation and Pairwise Margins
 
-   B6-R’s pass-gated reward (passed $\rightarrow 0.5 + 0.5\cdot\text{score}$; failed $\rightarrow 0.1\cdot\text{score}$) removed this incentive.
-2. **Episode-level confirmation (x19 flip analysis, B6-R vs B6):** the entire recovery is **adversarial-local** — net +15/300 flips there (fail$\rightarrow$pass 25, pass$\rightarrow$fail 10), every other suite within $\pm 6$ net flips (noise level).
+Let $h(x) \in \mathbb{R}^d$ denote the final hidden state at a terminal position and $E \in \mathbb{R}^{V \times d}$ the output projection matrix with vocabulary rows $e_v \in \mathbb{R}^d$. The logit for token $v$ is $z_v = e_v^\top h$, and for the ChatML stop token $s = \texttt{<|im\_end|>}$, $z_s = e_s^\top h$. Under attention/MLP-only LoRA, $e_s$ is outside the directly trainable adapter path, so adaptation acts exclusively through a hidden-state perturbation $h' = h + \Delta h$:
 
-   100% of pass$\rightarrow$fail regressions across all suites carry `required_component_failed`.
+$$\Delta z_s = e_s^\top \Delta h = \|e_s\|\,\|\Delta h\|\cos\theta, \qquad |\Delta z_s| \le \|e_s\|\,\|\Delta h\|.$$
 
-   A residual near-miss cluster persists under B6-R (6/10 adversarial pass$\rightarrow$fail episodes score in $[0.8,1.0)$) but is reward-gated during training.
-3. **The binding failure is data/regularization, not reward shape:** 50–70% of prompt groups had zero reward variance (no gradient — *advantage starvation*), and policy entropy collapsed $0.15 \rightarrow 0.008$.
+This Cauchy–Schwarz bound does not imply that a large $\Delta z_s$ is impossible; it makes explicit that all change in $z_s$ must be routed through $\Delta h$. Because generation depends on the full softmax over the vocabulary, define the pairwise margin between $s$ and a competing token $v$ as $m_{s,v} = z_s - z_v = (e_s - e_v)^\top h$. After adaptation,
 
-   The policy specialized to the narrow training pool’s required-component patterns and lost ID/OOD coverage.
+$$\Delta m_{s,v} = (e_s - e_v)^\top \Delta h.$$
 
-   Reward redesign (B6-R) was precisely the controlled test of the alternative hypothesis — and it did not move the construction suites.
+Raising terminal stop probability therefore requires shifting $\Delta h$ favorably against all high-mass competing vocabulary rows $e_v$ at terminal positions, while simultaneously remaining behavior-preserving at non-terminal content positions:
 
-## Implication
+$$\Delta h(x) \approx \begin{cases} \text{content-preserving}, & \text{if } x \text{ is non-terminal}, \\ \text{stop-margin-increasing against active competitors}, & \text{if } x \text{ is terminal}. \end{cases}$$
 
-Reward-function or verifier refinement alone is unlikely to rescue online RL here.
+### A.2 Interpreting Terminal NLL and Direct Output-Module Trainability
 
-The binding constraints are scenario-pool diversity/curriculum and regularization (KL-to-parent, entropy bonus, SFT replay), all explicitly out of protocol-v1 scope.
+For target stop token $s$, the terminal negative log-likelihood is
 
-Advantage-estimator swaps (e.g. RLOO) share the group-relative structure exposed to the same starvation mechanism; E-RLOO was de-scoped on these grounds (Amendment v1.4) rather than run as a low-prior ablation.
+$$L_s = -\log p(s \mid x) = \log \sum_{j=1}^{V} e^{z_j} - z_s = \log\!\left(1 + \sum_{v \ne s} e^{z_v - z_s}\right).$$
 
-**(v1.3 note.)** These prerequisites are carried forward into the successor research program: **v2-CLB** (frozen `2026-08-30`), where advantage-starvation fraction and policy entropy are specified as pre-registered abort conditions rather than post-hoc diagnostics, and the planned first unit of **v2-AP** (verifier-grounded online RL on the v1 PlayWorld; see §8 and `docs/roadmap.md`).
+Thus the attested `x13` shift from $L_s = 21.63$ (base) to $L_s = 0.082$ ($e^{-0.082} \approx 0.92$, pre-fix `B1`) measures a dramatic improvement in softmax-relative margin rather than an isolated `21.5`-unit shift of $z_s$ alone. Because pre-fix `B1` achieved $p = 0.922$ on the exact training rendering yet collapsed to $p \approx 3 \times 10^{-4}$ under `x12`'s probe rendering — and `B2` dropped to $p = 0.119$ under the rehearsal mixture — the hidden-state-only solution was empirically brittle to rendering and distribution shifts.
 
-# Threats to Validity and Disclosures
+When output and embedding modules are made directly trainable (`modules_to_save: [lm_head, embed_tokens]`), the stop-token row itself updates as $e_s' = e_s + \Delta e_s$, introducing a direct optimization path $\Delta z_s = \Delta e_s^\top h$ (even at fixed $h$) alongside upstream low-rank representation updates. In practice, this makes the entire tied output/embedding modules trainable rather than moving a single row in isolation, and coincided with immediate recovery of rehearsal stop probability ($0.119 \to 0.918$, $L_s: 3.440 \to 0.086$) and PlayWorld generation termination (`100%` $\to$ `0%` truncation).
 
-1. **Comparative, not absolute, claims.**
+### A.3 Claim-Strength Boundary
 
-   Absolute pass rates of the champion remain modest on construction suites (.30–.39 ID/OOD at 8B/LoRA/2k-episode scale).
+The recorded measurements support the claim that attention/MLP-only LoRA produced a rendering- and distribution-brittle workaround for `<|im_end|>` termination, whereas direct output/embedding trainability restored robust termination. They do *not* establish that attention/MLP-only LoRA is mathematically incapable of robust termination, that control-token rows are universally undertrained across base models, or that the fix acts solely by shifting a single vocabulary vector.
 
-   Protocol v1 was designed to answer *which recipe transfers better under a fixed small budget*, and its gates (G1–G6) were defined over comparative deltas, never over an absolute mastery threshold.
+---
 
-   Absolute mastery of PlayWorld is future work (§8), not a claim of this report.
-2. **Scale and task scope.**
+## Appendix B. Runs of Record and Cryptographic Provenance
 
-   One base model (8B), LoRA adapters, one synthetic environment, 300 episodes/suite.
+**Table B1.** Protocol v1.4 runs of record, adapter SHA-256 digests, and frozen data fingerprints.
 
-   External validity to real agent tasks is untested.
-3. **Reseeding scope & de-scoped ablations.**
+| Artifact | Run Identifier / Cryptographic Pin |
+| :--- | :--- |
+| Champion training (`B4v2`) | `20260814-023603-b4v2-playworld-sft-from-p1-s42-c56ed2` (repo `m97j/aw-runs-b4`); adapter `sha256:d4fcacdd...` |
+| Champion eval (`s42`) | `20260814-032546-eval-playworld-s42-7308ee` |
+| Control training (`A2v2`) | `20260814-114257-a2v2-playworld-dpo-s42-ef1e20` (repo `m97j/aw-runs-a2`); adapter `sha256:cc23345f...` |
+| Control eval (`s42`) | `20260814-120733-eval-playworld-s42-61d7cd` |
+| Pinned parents | `P1`: `20260807-225109-b1-general-sft-v2-s42-e6e83b` (`sha256:747e5757...`); `A1v2`: `20260814-022256-a1v2-playworld-sft-s42-269d0e` (`sha256:70c2ecb9...`) |
+| Seed runs (`aw-runs-seeds`) | `b4v2-s43` `20260817-151254-...-c04b9c`; `a2v2-s43`, `b4v2-s44`, `a2v2-s44` (cards in repo) |
+| Seed evals | `s43`: `20260818-100258-...-304567` (`b4v2`), `20260818-101023-...-44a500` (`a2v2`); `s44`: `20260818-105059-...-082b2a` (`b4v2`), `20260818-105846-...-40b6f2` (`a2v2`) |
+| Seed analyses | `analysis_b4v2_vs_a2v2_s43/s44.json`, `analysis_b4v2_s43/s44_vs_s42.json`, `runs/seed_variance_report.json` (`x21`; Gate G6 PASS) |
+| `B5` run / eval | `20260814-115239-b5-playworld-dpo-s42-4c45da` / `20260814-124224-eval-playworld-s42-f77cd8` (repo `m97j/aw-runs-b5`; verified parent `B4v2 c56ed2` / `sha256:d4fcacdd...` in `aw_08_b5.ipynb`; static comment in `b5_playworld_dpo.yaml` citing pre-freeze `B4 72f4f6` is stale) |
+| `B6` run / eval | `20260815-150717-b6-playworld-grpo-s42-6e6c45` / `20260816-004824-...-274abd` (repo `m97j/aw-runs-b6`; adapter `sha256:5286a89f...`) |
+| `B6-R` run / eval | `20260816-155851-b6r-playworld-grpo-gated-s42-de963e` (adapter `sha256:385c58c2...`) / `20260816-201107-...-8791aa` (`x20`-audited); invalid eval `f1854f` excluded (§7); flip artifact `x19_b6r_vs_b6_flip.json` |
+| `C1` / `C2` evals | `20260802-053440-...-e6cb05` (`C1`), `20260802-060802-...-67cf20` (`C2`) |
+| Frozen eval suites | `freeze_fingerprint sha256:3cdcbc30c99e492c...` (`5 × 300` episodes) |
+| Data fingerprints | `P1`: GSM8K `0.6` + MATH-algebra `0.4` (`8k` train / `500` holdout, `data/p1`); PlayWorld SFT `sha256:54fcb1d3...` (`2,000` episodes); preference `sha256:5856b5c5...` |
 
-   Seeds cover the final-stage training of B4v2/A2v2 only; upstream stages (P1 SFT, A1v2 SFT, pair mining) and B5/B6/C rows are single-seed and labeled as such.
+---
 
-   E-RLOO, E-RANDPAIR, E-QLORA, E-ATTN, E-RULE and the LogosP breadth study were dropped under the pre-registered budget-cut order plus the §6 closure rationale (Amendment v1.4);
+## Appendix C. Diagnostic and Integrity Tooling (`x09`–`x21`)
 
-   the two dropped headline comparisons are disclosed as *not run*.
-4. **Infrastructure incidents (all documented; none affect reported numbers):**
+Each engineering or measurement incident encountered during Protocol v1 produced a reusable audit script preserved chronologically alongside the as-run campaign notebooks (`notebooks/protocol_v1/aw_01`–`aw_11`):
 
-   - An early B6-R evaluation (`f1854f`) scored **stale hub weights** — caught by the x20 identity audit (1.0 prediction-identical rate with B6) and excluded.
+**Table C1.** Diagnostic and integrity scripts introduced during Protocol v1 (`scripts/diagnostics/v1/` and `scripts/audits/`).
 
-     The audited B6-R run of record is `8791aa`.
+| Script(s) | Purpose and Triggering Incident |
+| :--- | :--- |
+| `x09`–`x13` | Termination audit, stop-logit probe, weight-level tensor diff, weight-attested probe, and trained-rendering token NLL ([§5](#5-mechanistic-case-study-chat-template-termination-under-lora)). |
+| `x15`–`x16` | SFT dataset diff and provenance resolver isolating oracle tie-breaking non-determinism prior to the v2 freeze ([§7](#7-threats-to-validity-audit-incidents-and-scope-bounds)). |
+| `x17`, `x19` | GRPO scenario-pool audit and episode-level pass/fail flip matrices separating reward-gating recovery from specialization ([§6.2](#62-rq3-verifier-rewarded-grpo-regresses-across-two-reward-designs)). |
+| `x20` | Evaluation prediction-identity audit; caught stale hub weights in `B6-R` eval `f1854f` (`1.0` identical predictions with `B6`); promoted to permanent `scripts/audits/`. |
+| `x21` | Hard-gated three-seed variance aggregation asserting per-entry adapter paths and freeze fingerprints for Gate G6 ([§4](#4-rq1-two-stage-transfer-vs-direct-tuning)). |
 
-     B6-R pass rates in the GRPO section are derived exactly from `8791aa`’s episode-paired flip matrices; x20 audits are mandatory in all later stages.
-   - An interim G6 aggregation consumed a wrong summary for the b4v2-s42 baseline (missing fetch in a fresh runtime), producing a spurious FAIL.
+---
 
-     The run of record uses hard-gated per-entry loading (`adapter_dir + freeze fingerprint` asserted per entry).
-   - Two champion-stability analyses initially bound a wrong baseline run; they were re-run against the verified s42 eval (`7308ee`) and the corrected versions are reported in the RQ1 section.
-5. **Dataset non-determinism (fixed).**
+## Appendix D. Revision Notes and Document History (`v1.0`–`v1.3`)
 
-   The v1 SFT builder broke oracle-path ties non-deterministically; discovered mid-campaign, fixed by freezing a single artifact and re-running affected arms as “v2” (A1v2 $\approx$ A1v1: all n.s.).
-6. **Evaluation suite implementation vs. registered labels (corrected in v1.3, Amendment A-5).**
+Under Protocol Index Rule 3 ([`docs/protocols/README.md`](../../protocols/README.md)), closed protocol records are immutable in place; documentary revisions state explicitly what changes and what does not while preserving all earlier Zenodo versions under Concept DOI [10.5281/zenodo.22052148](https://doi.org/10.5281/zenodo.22052148) (this v1.3 edition supersedes v1.2, [10.5281/zenodo.22177402](https://doi.org/10.5281/zenodo.22177402)).
 
-   Code audit of `scripts/data/v1/build_eval_suites.py`, `scripts/data/v1/build_training_data.py`, and `src/axiom_world/worlds/playworld/scenario.py` established that three of the five frozen suite labels overstated the axes implemented by the generator: `eval_template_ood` shares the identical `_grid_world` generator, graph size (6), prompt template, and primitives as `eval_id` (differing only in per-suite RNG seed and family ID); `eval_rule_ood` adds `energy_budget`, which also appears in `train-fam3` and is inert in the generator and engine (making its active mechanics identical to `eval_comp_ood`); and `eval_adversarial` omits `collection` so all goals fall through to resource-free `reach_location` navigation with no hand-written traps or rejection-style scoring. `eval_comp_ood` remains a genuine compositional-OOD test, and no frozen episode, run, score, paired delta, or Gate G6 verdict changes. All per-suite claims of surface robustness, rule extrapolation, and trap avoidance — and Protocol §6 criteria referencing `eval-adversarial` and `eval-rule-OOD` — must be read with this narrowing.
-7. **Open-loop, fully observable design — a bound on the kind of claim this report can make (added in v1.1).**
+**Itemized changes in v1.3 (`2026-12-15`; Amendment A-5; Version DOI [10.5281/zenodo.25619727](https://doi.org/10.5281/zenodo.25619727)):**
 
-   Every episode supplies the complete world state in the prompt and is scored from a single model output. The model therefore never infers unobserved content and never maintains state across steps.
+1. **Three v1 suite descriptions narrowed (Table 1):** Code audit of `scripts/data/v1/build_eval_suites.py`, `build_training_data.py`, and `scenario.py` showed `eval_template_ood` is an additional ID draw, `eval_rule_ood` is a second compositional-OOD draw (inert `energy_budget`), and `eval_adversarial` is resource-free `reach_location` navigation; `eval_comp_ood` remains genuine compositional OOD.
+2. **Track-A adapter-contract disclosure (§3, §4, §7):** As-run notebook and config audit established `modules_to_save: null` (`504` tensors) on Track A vs. `[lm_head, embed_tokens]` (`506` tensors) on Track B, explicitly bounding interpretation of `A2v2`'s truncation tail.
+3. **`B5` parent lineage verified (Appendix B):** `aw_08_b5.ipynb` confirmed `B5` (`4c45da`) launched from verified `B4v2` (`c56ed2`, `sha256:d4fcacdd...`); only the static YAML comment citing `B4 72f4f6` is stale.
+4. **Self-contained archival consolidation (§5, §6, Appendix A):** Integrated the attested `x09`–`x13` termination audit, Appendix A softmax-margin analysis, and exact `B6-R` paired CIs and `x19` flip contrasts directly into this final v1 edition, synchronized the v2 roadmap summary (`v2.0-CLB` frozen `2026-08-30`; four v2 subtracks including `v2-IT`), and moved historical revision notes to this appendix.
 
-   Consequently, this report’s results support claims about *which post-training recipe transfers better on a rule-grounded planning task*, and *not* claims about whether any arm has acquired a *transition model* of the world: a policy that maps a fully specified state to a correct plan is observationally indistinguishable, under this design, from one that predicts how the world changes under intervention.
+**Table D1.** Complete document revision history under Concept DOI `10.5281/zenodo.22052148`.
 
-   Distinguishing the two requires (i) partial observability, so that state must be inferred and carried, and (ii) a closed loop against a simulator, so that a counterfactual action can actually be executed and compared against the model’s prediction.
-
-   Neither is present in protocol v1. Both are the subject of the successor protocol (§8). We state this explicitly because the phrase “verifiable world” can otherwise be over-read: v1’s verifier is exact, but what it verifies is a *plan*, not a *prediction*.
-8. **Track-A adapter contract asymmetry (disclosed in v1.3, Amendment A-5).**
-
-   Track B (`B1v2` $\rightarrow$ `B4v2` $\rightarrow$ `B5`/`B6`) inherited `modules_to_save = [lm_head, embed_tokens]` (506 saved adapter tensors), whereas Track A (`A1v2` $\rightarrow$ `A2v2`) trained from `configs/protocols/v1/a1_playworld_sft.yaml` without `modules_to_save` (`modules_to_save: null`, 504 LoRA tensors). The headline `B4v2` vs. `A2v2` contrast therefore compares a two-stage SFT route *with* `modules_to_save` against a direct task-tuning route *without* `modules_to_save`. While `A2v2`'s format-gate failure counts are smaller than the full pass-rate gap across suites, the ~1,490/1,500 output-truncation tail on `A2v2` is directly confounded with this adapter-contract asymmetry and cannot be attributed solely to Phase-1 data volume. Within-Track-B comparisons (`B5` vs. `B4v2`, `B6`/`B6-R` vs. `B4v2`) are unaffected because all Track-B arms share the 506-tensor contract.
-
-# Conclusions and Future Work
-
-**Conclusions.** On a verifiable planning task with frozen evaluation:
-
-$i$ a general-reasoning SFT phase before task SFT yields large, seed-robust ID *and* OOD gains over direct tuning at matched task data — the single strongest and most stable effect in the study;
-
-$ii$ offline DPO adds $\approx$ nothing on either route;
-
-$iii$ verifier-rewarded GRPO actively hurts without data-side diversity and entropy/KL regularization, and reward-shape fixes relocate, but do not remove, the failure.
-
-## Future work (roadmap-aligned in v1.3)
-
-The forward roadmap (`docs/roadmap.md`) organizes the broader **v2 – Closed-Loop World Interaction** research phase into four separable subtracks followed by **v3 – Executable World Models**. This revision synchronizes protocol status (`v2.0-CLB` frozen `2026-08-30`) without treating planned interventions as completed experiments.
-
-| **Track** | **Status at v1.3** | **Question** |
-| :-- | :-- | :-- |
-| **v2** | Current research phase | Closed-loop world interaction, capability scaling, decision-time computation, and world complexity under separately controlled axes. |
-| **v2-CLB** | Protocol frozen (`2026-08-30`); first cycle in progress | Whether explicit belief-state maintenance improves closed-loop competence, counterfactual transition prediction, and calibrated uncertainty under partial observability. |
-| **v2-AP** | Planned; first unit planned, not protocolized | How far general-purpose agent capability and task post-training (starting with verifier-grounded online RL on PlayWorld v1) can be improved while keeping the world specification fixed. |
-| **v2-IT** | Planned; first unit to be registered, not protocolized | With the model and world held fixed, how much competence decision-time computation (starting with sequential Monte Carlo over partial plans on PlayWorld v1) buys relative to post-training compute. |
-| **v2-WE** | Planned; not protocolized | How capability changes as horizon, state-space complexity, and interaction structure increase. |
-| **v3** | Candidate / later; feasibility diagnostic planned | Whether world dynamics can be represented, authored, and revised as executable structure while remaining exactly checkable. |
-
-#### Why v2-CLB comes first.
-
-The v1 environment is fully observable and open-loop: the complete world state is supplied in the prompt and the model emits a single plan. Thus v1 establishes recipe transfer on a verifiable planning task, but it cannot separately identify a learned transition model from a strong prompt-to-plan mapping.
-
-Partial observability introduces a new measurement axis: the model must maintain information about latent or previously observed state. Closed-loop interaction then makes checkpoint/restore and counterfactual transition measurement possible. The closed-loop simulator and interaction contract are also reusable infrastructure for the later v2 capability and world complexity studies.
-
-#### Protocol v2.0-CLB — Closed-Loop Belief.
-
-v2-CLB is the first successor protocol. PlayWorld-PO is intended to inherit v1’s rule engine, action space, legality semantics, and deterministic simulator wherever possible, while restricting the observation available to the agent. At each step the model emits $\{`belief`,`action`,`confidence`\}$; the simulator executes the action, returns the next observation, and retains the complete underlying state.
-
-The central questions are:
-
-- Does explicit belief-state emission improve closed-loop task success?
-- Does it improve counterfactual transition prediction?
-- Does the v1 two-stage transfer advantage survive partial observability?
-- Is uncertainty over unobserved state calibrated, and does calibration track competence?
-- Can verifier-grounded online RL improve the closed-loop policy after the failure mechanisms diagnosed in v1 are explicitly addressed?
-
-The primary mechanism-oriented metric is **counterfactual rollout error**: at frozen probe points, the model predicts the state resulting from an action it did *not* take; the simulator executes that counterfactual from the identical checkpointed state; and the prediction is compared with the resulting state. Task success measures whether the agent achieved the objective, while counterfactual error tests agreement with the actual transition.
-
-The protocol should include a discriminating occlusion-OOD suite with a smaller observation radius than training, replication across the v1 two-stage champion and direct-control initialization, and pre-registered guardrails for online RL. In particular, the v1 observations of advantage starvation and entropy collapse should become *pre-registered abort conditions* rather than post-hoc diagnostics.
-
-**Phase 1 is intentionally frozen in v2-CLB.** This is a methodological control, not a claim that the v1 Phase-1 recipe is optimal. The v1 Phase-1 dataset is deliberately small and math-centric (GSM8K 0.6 + MATH-algebra 0.4, 8,000 target records with a 500-record retention holdout), and v1 identifies the resulting two-stage initialization as the strongest transfer lever. Nevertheless, changing Phase 1 at the same time as changing the observation/interaction regime would confound the primary v2-CLB question. The upstream Phase-1 checkpoint is therefore frozen to the v1 `B1v2/P1` run of record, while the canonical two-stage initialization entering v2-CLB is the frozen v1 champion endpoint **B4v2**, which already includes the subsequent PlayWorld SFT stage. The matched direct-route initialization is **A2v2**.
-
-#### Multi-GPU and compute scaling in v2-CLB.
-
-The successor program does *not* increase base-model parameter count solely to force a distributed configuration. At the 8B + LoRA scale, ordinary Phase-1 SFT and offline behavior-cloning stages may remain single-GPU.
-
-The canonical *online-RL* stage, however, is designed as a genuinely distributed workload. Multi-GPU execution is therefore a required part of the canonical v2-CLB online-RL path, not merely an optional portfolio demonstration. The reason is workload scaling rather than model-size artificiality:
-
-- many concurrent trajectories;
-- longer interaction horizons;
-- larger rollout pools;
-- simulator concurrency;
-- repeated verifier evaluation;
-- counterfactual probes;
-- repeated policy updates and replay.
-
-The intended relationship is
-
-$$
-\text{research workload scaling}
-\rightarrow
-\text{rollout bottleneck}
-\rightarrow
-\text{distributed execution}.
-$$
-
-Single-GPU execution remains an explicit control where feasible, so that distributed execution is compared against a known baseline rather than being treated as an unexplained implementation detail. The scientific reason for the multi-GPU stage is the scale of closed-loop rollout/RL workload; it is not to claim that 8B + LoRA itself requires multi-GPU model parallelism.
-
-A systems report may characterize the selected distributed implementation (FSDP, DeepSpeed ZeRO-3, or an equivalent stack) using throughput, effective memory scaling, communication share, checkpoint save/resume behavior, and cost per useful training token or rollout. Such measurements are secondary systems results and must not be presented as evidence for the belief-state efficacy hypothesis.
-
-#### Planned — v2-AP (Agent Capability Scaling).
-
-v2-AP is the dedicated capability-scaling axis and incorporates the former absolute-performance direction. It asks:
-
-> Given a fixed verifiable world specification, how far can the general capability of the agent and its absolute closed-loop competence be pushed?
-
-This is where the v1 Phase-1 intervention can be deliberately upgraded. The purpose is not merely to obtain a higher PlayWorld score, but to test whether stronger general-purpose reasoning and agent-workflow capability transfers to the world-interaction setting established by v2-CLB.
-
-Candidate Phase-1 interventions include:
-
-- harder mathematical reasoning and more demanding problem-solving data;
-- scientific reasoning and verified scientific problem solving;
-- coding and sandbox-verified code generation;
-- structured JSON generation and output-contract robustness;
-- function/tool calling;
-- API, retrieval, and search workflows;
-- longer-context training data and suitable long-context methods;
-- improved instruction following and multi-step agent workflows;
-- curriculum and data-mixture optimization;
-- verifier-grounded online RL where the task and reward are sufficiently informative;
-- reward/objective design, KL regularization, entropy control, and SFT replay.
-
-These are *candidate interventions*, not v1 results and not a frozen v2-AP protocol.
-
-The key methodological requirement is to distinguish
-
-$$
-\text{general capability improvement}
-$$
-
-from
-
-$$
-\text{PlayWorld-specific training improvement}.
-$$
-
-A future v2-AP protocol should therefore freeze its Phase-1 dataset and mixture, general-retention suites, capability metrics, task-transfer procedure, and intervention family before canonical experiments. It should also preserve a fixed-world anchor against the published v1 checkpoint so that absolute improvement remains interpretable.
-
-Importantly, v2-AP should not silently become a moving target in which different experiments change Phase 1, Phase 2, the world, and the evaluator simultaneously. Capability interventions must be frozen within each comparison family, with parent checkpoints and data lineage explicitly recorded.
-
-#### Planned — v2-WE (World Extension).
-
-v2-WE addresses the environmental scaling axis. Candidate extensions include longer interaction horizons, larger state spaces, richer spatial structure, additional persistent state, additional action types, NPC/environment interactions, richer event/state transitions, and more demanding task dependencies.
-
-Each major extension should be introduced as a separately frozen evaluation axis rather than modifying the original benchmark in place. The original v1 specification and relevant v2-CLB/v2-AP checkpoints should remain available as baselines.
-
-The closed-loop contract established by v2-CLB is intended to serve as shared infrastructure for these extensions. New world complexity should extend the interaction and verification contract rather than silently replace the underlying evaluation semantics.
-
-#### Attribution across v2 subtracks.
-
-The three v2 subtracks may share infrastructure and implementation components, but their headline claims remain separately attributable.
-
-v2-CLB must distinguish belief/transition-model effects from changes caused by starting from a stronger checkpoint.
-
-v2-AP must not be used to claim improved world modeling merely because the score increases on a fixed world.
-
-v2-WE must not be used to claim better optimization merely because the model succeeds on a harder environment.
-
-This separation is necessary to keep the v2 phase interpretable as a set of controlled scientific axes rather than a single undifferentiated capability-improvement program.
-
-#### Cross-track inheritance and control.
-
-Shared infrastructure may be reused across v2 subtracks, but checkpoint or dataset reuse must not silently redefine the scientific baseline.
-
-For **v2-CLB → v2-AP**, the frozen v1/v2-CLB initialization remains a historical control. If v2-AP introduces a stronger Phase-1 checkpoint, its downstream transfer comparison should include a matched run using the previous frozen parent under the same downstream training and evaluation conditions. A v2-AP checkpoint becomes a new capability baseline only after its own protocol is frozen and completed with lineage recorded.
-
-For **v2-AP → v2-WE**, agent capability should be held fixed for the primary world-complexity comparison. If both a historical v2-CLB checkpoint and a later v2-AP checkpoint are evaluated, they should be reported as separate fixed-agent strata rather than pooled into a single world-complexity effect.
-
-Frozen evaluation data are never promoted into training data. Training datasets may be reused only when their exact fingerprints and scientific roles remain unchanged; an enriched, regenerated, or reweighted dataset is a new intervention and requires an appropriate matched control when used in a causal comparison.
-
-#### Exploratory — v3 (Worlds as Code).
-
-v3 is reserved for a qualitatively different representation-level question: can the model emit, inspect, revise, and execute representations of world dynamics as code or other executable structure, with rollouts evaluated through exact agreement against deterministic ground truth?
-
-The earlier exploratory direction of programmatic geometry, including SVG, can serve as one possible intermediate representation rather than defining the whole phase. The endpoint is **world-models-as-code**, where the model can author and revise executable dynamics whose behavior can be rolled out by a deterministic executor and compared against ground truth.
-
-The closed-loop simulator established through v2-CLB is a prerequisite for this direction. Executable world representations become scientifically meaningful only when their predicted dynamics can be executed and compared against an actual world.
-
-#### Research-program invariants.
-
-Across the successor tracks, the following methodological principles remain fixed unless a future protocol explicitly amends them:
-
-- deterministic simulators/verifiers remain authoritative wherever the quantity of interest is exactly computable;
-- learned judges do not participate in headline reward or scoring paths;
-- evaluation suites are frozen and fingerprint-pinned before canonical training;
-- model and dataset lineage are recorded by stable hashes;
-- failed and aborted runs are retained as research artifacts rather than silently replaced;
-- changes in model capability, world complexity, and observation regime are not conflated within a single causal claim;
-- future protocol amendments must state which previously frozen variable has changed and why;
-- no single deterministic toy-world result is treated as evidence of general world-model or AGI capability.
-
-# References
-
-1. K. Cobbe et al. “Training Verifiers to Solve Math Word Problems.” arXiv:2110.14168, 2021. (GSM8K)
-2. D. Hendrycks et al. “Measuring Mathematical Problem Solving with the MATH Dataset.” arXiv:2103.03874, 2021.
-3. E. J. Hu et al. “LoRA: Low-Rank Adaptation of Large Language Models.” arXiv:2106.09685, 2021.
-4. R. Rafailov et al. “Direct Preference Optimization: Your Language Model is Secretly a Reward Model.” arXiv:2305.18290, 2023.
-5. Z. Shao et al. “DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models.” arXiv:2402.03300, 2024. (GRPO)
-6. Qwen Team. “Qwen3 Technical Report.” arXiv:2505.09388, 2025.
-7. L. von Werra et al. “TRL: Transformer Reinforcement Learning.” [https://github.com/huggingface/trl](https://github.com/huggingface/trl), 2020–.
-8. S. Mangrulkar et al. “PEFT: Parameter-Efficient Fine-Tuning.” [https://github.com/huggingface/peft](https://github.com/huggingface/peft), 2022–.
-9. Y. Zhao et al. “PyTorch FSDP: Experiences on Scaling Fully Sharded Data Parallel.” arXiv:2304.11277, 2023.
-10. S. Rajbhandari et al. “ZeRO: Memory Optimizations Toward Training Trillion Parameter Models.” arXiv:1910.02054, 2019.
-
-# Appendix
-
-## Runs of Record
-
-<table>
-<thead>
-<tr class="header">
-<th style="text-align: left;"><strong>Artifact</strong></th>
-<th style="text-align: left;"><strong>ID / value</strong></th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td style="text-align: left;">Champion training run</td>
-<td style="text-align: left;"><code>20260814-023603-b4v2-playworld-sft-from-p1-s42-c56ed2</code> (repo <code>m97j/aw-runs-b4</code>) ⋅ adapter <code>sha256:d4fcacdd...</code></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Champion eval (s42)</td>
-<td style="text-align: left;"><code>20260814-032546-eval-playworld-s42-7308ee</code></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Control training run</td>
-<td style="text-align: left;"><code>20260814-114257-a2v2-playworld-dpo-s42-ef1e20</code> (repo <code>m97j/aw-runs-a2</code>) ⋅ adapter <code>sha256:cc23345f...</code></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Control eval (s42)</td>
-<td style="text-align: left;"><code>20260814-120733-eval-playworld-s42-61d7cd</code></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Parents (pinned)</td>
-<td style="text-align: left;">P1 <code>20260807-225109-b1-general-sft-v2-s42-e6e83b</code> (<code>sha256:747e5757...</code>) ⋅ A1v2 <code>20260814-022256-a1v2-playworld-sft-s42-269d0e</code> (<code>sha256:70c2ecb9...</code>)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Seed runs (repo <code>m97j/aw-runs-seeds</code>)</td>
-<td style="text-align: left;">b4v2-s43 <code>20260817-151254-...-c04b9c</code> ⋅ a2v2-s43, b4v2-s44, a2v2-s44 (run cards in repo)</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Seed evals</td>
-<td style="text-align: left;"><p>s43: <code>20260818-100258-...-304567</code> (b4v2), <code>20260818-101023-...-44a500</code> (a2v2) ⋅</p>
-<p>s44: <code>20260818-105059-...-082b2a</code> (b4v2), <code>20260818-105846-...-40b6f2</code> (a2v2)</p></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Seed analyses</td>
-<td style="text-align: left;"><p><code>analysis_b4v2_vs_a2v2_s43/s44.json</code>, <code>analysis_b4v2_s43/s44_vs_s42.json</code> (under the b4v2 seed-eval runs) ⋅</p>
-<p><code>runs/seed_variance_report.json</code> (x21; G6 verdict PASS)</p></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">B5 run / eval</td>
-<td style="text-align: left;"><code>20260814-115239-b5-playworld-dpo-s42-4c45da</code> / <code>20260814-124224-eval-playworld-s42-f77cd8</code> (repo <code>m97j/aw-runs-b5</code>; verified parent <code>B4v2 c56ed2</code> / <code>sha256:d4fcacdd...</code> in <code>aw_08_b5.ipynb</code> — static header comment in <code>b5_playworld_dpo.yaml</code> citing pre-freeze <code>B4 72f4f6</code> is stale)</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">B6 run / eval</td>
-<td style="text-align: left;"><code>20260815-150717-b6-playworld-grpo-s42-6e6c45</code> / <code>20260816-004824-...-274abd</code> (repo <code>m97j/aw-runs-b6</code>)</td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">B6-R run / eval</td>
-<td style="text-align: left;"><p><code>...-b6r-playworld-grpo-gated-s42-de963e</code> (rerun of record) / <code>20260816-201107-...-8791aa</code> (x20-audited) ⋅</p>
-<p>invalid eval <code>f1854f</code> excluded (§7) ⋅</p>
-<p>flip artifact <code>x19_b6r_vs_b6_flip.json</code></p></td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">C1 / C2 evals</td>
-<td style="text-align: left;"><code>20260802-053440-...-e6cb05</code> ⋅ <code>20260802-060802-...-67cf20</code></td>
-</tr>
-<tr class="odd">
-<td style="text-align: left;">Frozen suites</td>
-<td style="text-align: left;"><code>freeze_fingerprint sha256:3cdcbc30c99e492c...</code>, 5 × 300 episodes</td>
-</tr>
-<tr class="even">
-<td style="text-align: left;">Data fingerprints</td>
-<td style="text-align: left;"><p>P1 mixture: GSM8K 0.6 + MATH-algebra 0.4, 8k target / 500 holdout (manifest in <code>data/p1</code>) ⋅</p>
-<p>PlayWorld SFT <code>sha256:54fcb1d3...</code> (2,000 records) ⋅</p>
-<p>preference <code>sha256:5856b5c5...</code> (canonical <code>fingerprint_payload</code>)</p></td>
-</tr>
-</tbody>
-</table>
-
-## Diagnostic Tooling (x-scripts)
-
-x09 termination audit $\cdot$ x10 stop-logit probe $\cdot$ x11 adapter integrity $\cdot$ x12 attested probe $\cdot$ x13 trained-ids NLL $\cdot$ x15 SFT data diff $\cdot$ x16 SFT provenance resolver $\cdot$ x17 GRPO scenario audit $\cdot$ x19 regression/flip diagnostics $\cdot$ x20 eval identity audit (stale-weights guard) $\cdot$ x21 seed-variance aggregation.
-
-Each incident that motivated a tool is preserved chronologically in the campaign notebooks (aw_01–aw_11).
-
-## Document Revision History
-
-| **Version** | **Date** | **Change**                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| :---------------- | :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| v1.0              | 2026-08-23     | Initial publication under protocol v1.4. Zenodo version DOI 10.5281/zenodo.22052149 (concept DOI 10.5281/zenodo.22052148).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| v1.1              | 2026-08-27     | Documentary revision only; no result changed. (a) §7 item 7 added: the open-loop, fully observable design bounds the class of claims the report can support — an exact verifier over*plans* is not an exact verifier over *predictions*. (b) §8 Future Work re-ordered: the partial-observability stage is pulled ahead of v2a/v2b and frozen as protocol v3.0-CLB, with the rationale recorded in-text; SVG / programmatic geometry re-positioned as a later sub-track with an explicit justification for the swap. (c) §6 implication note: the v1 GRPO post-mortem is converted into pre-registered abort conditions in the successor protocol. (d) Two systems references added (FSDP, ZeRO) for the distributed characterization accompanying the successor track. (e) Documentary path updates following the repository restructure at tag `v1.0.1` (protocol-version layering); no artifact, hash, or number is affected, and the pre-restructure paths cited by v1.0 remain resolvable as stubs. |
-| v1.2              | 2026-08-30     | Pre-publication documentary revision only; no v1 result, table, numerical statistic, run identifier, or conclusion is changed. The complete v1 experimental record and appendices are retained. The forward roadmap is synchronized to the pre-freeze v2 phase: v2.0-CLB is the next protocol, v2-AP explicitly owns future Phase-1/general-capability expansion, v2-WE owns world-complexity scaling, and v3 remains the executable-world-model direction. Multi-GPU is positioned as a required component of the canonical v2-CLB online-RL workload because of rollout/interaction scaling, while single-GPU remains the controlled baseline where feasible. v2.0-CLB itself remains pre-freeze at this report revision.                                                                                                                                                                                                                                                                                        |
-| v1.3              | 2026-12-15     | Documentary correction only (Protocol Index Rule 3; Amendment A-5); no v1 frozen episode, training run, adapter hash, numerical table, paired delta, p-value, bootstrap CI, or Gate G6 verdict is changed. (a) Narrowed descriptions of three v1 evaluation suites (`eval_template_ood` = additional ID draws; `eval_rule_ood` = second compositional-OOD draw with inert `energy_budget` also in `train-fam3`; `eval_adversarial` = resource-free `reach_location` navigation without hand-written traps), leaving `eval_comp_ood` as genuine compositional OOD. (b) Disclosed Track-A adapter-contract asymmetry (`A1v2`/`A2v2` trained with `modules_to_save: null`, 504 tensors, vs. Track B's 506 tensors with `lm_head`/`embed_tokens`), bounding interpretation of `A2v2`'s truncation tail (§4.2, §7 item 8). (c) Confirmed `B5`'s verified `B4v2` parent lineage in `aw_08_b5.ipynb` against the stale static comment in `b5_playworld_dpo.yaml`. (d) Synchronized `v2.0-CLB` (`frozen 2026-08-30`) and the four-subtrack v2 roadmap (`v2-CLB`, `v2-AP`, `v2-IT`, `v2-WE`). Concept DOI 10.5281/zenodo.22052148 (supersedes v1.2 version DOI 10.5281/zenodo.22177402). |
+| Ver. | Date | Summary of Documentary Change |
+| :--- | :--- | :--- |
+| `v1.0` | `2026-08-23` | Initial publication under Protocol v1.4. Zenodo Version DOI `10.5281/zenodo.22052149`. |
+| `v1.1` | `2026-08-27` | Documentary revision only (no numbers changed): added §7 item 7 (open-loop claim bound), re-ordered Future Work to prioritize partial observability, converted GRPO diagnostics into successor abort rules, added FSDP/ZeRO references, and updated paths for repository restructure tag `v1.0.1` (legacy stubs preserved). |
+| `v1.2` | `2026-08-30` | Documentary revision only (Version DOI `10.5281/zenodo.22177402`): reclassified successor `v3.0-CLB` to `v2.0-CLB`, organized v2 into separable axes (`v2-CLB`, `v2-AP`, `v2-WE`) with frozen `B4v2`/`A2v2` entry points, and clarified workload-driven multi-GPU positioning. |
+| `v1.3` | `2026-12-15` | Final archival documentary revision (Version DOI `10.5281/zenodo.25619727`; Amendment A-5; zero v1 results changed): narrowed three suite descriptions, disclosed Track-A `modules_to_save: null` asymmetry, confirmed `B5` parent lineage, consolidated v1 termination (§5, Appendix A) and GRPO flip evidence (§6), and synchronized the four-subtrack v2 outlook (`v2.0-CLB` frozen `2026-08-30`; `v2-IT` added). |

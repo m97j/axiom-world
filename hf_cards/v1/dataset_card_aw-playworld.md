@@ -21,7 +21,7 @@ plans, all generated and verified by a deterministic transition engine
 (no LLM-generated labels, no human data).
 
 - **Code & environment generator:** https://github.com/m97j/axiom-world (tag `v1.0.0`; current `main` carries Technical Report v1.3)
-- **Tech report (all versions / v1.3):** Concept DOI [10.5281/zenodo.22052148](https://doi.org/10.5281/zenodo.22052148)
+- **Tech report (v1.3 / all versions):** Version DOI [10.5281/zenodo.25619727](https://doi.org/10.5281/zenodo.25619727) · Concept DOI [10.5281/zenodo.22052148](https://doi.org/10.5281/zenodo.22052148)
 
 ## Contents
 

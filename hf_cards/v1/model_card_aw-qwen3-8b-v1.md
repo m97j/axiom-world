@@ -25,7 +25,7 @@ fully verifiable toy world (PlayWorld). This is the **two-stage** recipe:
 general-reasoning SFT (GSM8K + MATH-algebra) → PlayWorld task SFT.
 
 - **Code & protocol:** [https://github.com/m97j/axiom-world](https://github.com/m97j/axiom-world) (tag `v1.0.0`; current `main` carries Technical Report v1.3)
-- **Tech report (all versions / v1.3):** `docs/reports/v1/axiom-world-tech-report-v1.md` (Concept DOI: [10.5281/zenodo.22052148](https://doi.org/10.5281/zenodo.22052148))
+- **Tech report (v1.3 / all versions):** `docs/reports/v1/axiom-world-tech-report-v1.md` (Version DOI: [10.5281/zenodo.25619727](https://doi.org/10.5281/zenodo.25619727) · Concept DOI: [10.5281/zenodo.22052148](https://doi.org/10.5281/zenodo.22052148))
 - **Run of record:** `20260814-023603--b4v2-playworld-sft-from-p1--s42--c56ed2`
   (full artifacts incl. resolved config & lineage: `m97j/aw-runs-b4`; 3-seed
   replications: `m97j/aw-runs-seeds`)
@@ -59,7 +59,7 @@ tuning (A2v2) on the identical frozen data:
 | rule-OOD | **.302 ± .005** | .192 ± .005 |
 | adversarial (navigation; see v1.3 note) | **.851 ± .002** | .651 ± .011 |
 
-All 15 suite×seed deltas positive; paired permutation p ≤ 0.0004 each.
+All 15 suite×seed deltas positive; paired permutation p ≤ 0.0003 each.
 
 **Documentary correction (Technical Report v1.3, Amendment A-5):** No frozen
 episode, run, or recorded score changed, and `compositional-OOD` remains a

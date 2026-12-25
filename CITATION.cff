@@ -10,7 +10,10 @@ url: "https://github.com/m97j/axiom-world"
 identifiers:
   - type: doi
     value: "10.5281/zenodo.22052148"
-    description: "Concept DOI representing all versions of the project"
+    description: "Concept DOI representing all versions of the Protocol v1 technical report"
+  - type: doi
+    value: "10.5281/zenodo.25619727"
+    description: "Version DOI for Technical Report v1.3 (Final Archival Edition of Protocol v1.4)"
 
 preferred-citation:
   type: report
