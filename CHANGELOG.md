@@ -13,12 +13,13 @@ artifact, and is independent of protocol version numbers.
 - Protocol v1 Amendment **A-5** (`docs/protocols/v1/amendments.md`) recording the post-closure documentary correction of three v1 evaluation suite descriptions (`eval_template_ood`, `eval_rule_ood`, `eval_adversarial`), the Track-A `modules_to_save: null` adapter-contract disclosure, and confirmation of `B5`'s verified `B4v2` parent lineage.
 - Pre-selection catastrophic-failure adjudication procedure (`docs/protocols/v2/catastrophe_adjudication_v2.md`, `clb-catastrophic-audit-v2`) bound to the strict parent v1.4 definition.
 - Pre-selection exploratory development record (`docs/reports/v2/clb-pre-selection-exploratory-record.md`) and curated CLB development engineering notes (`docs/reports/v2/serving-engine-development.md`, `clb-serving-integration.md`, `clb-preparation-validation.md`).
+- Dated CLB Cycle 1 early-closure amendment **`v2.4-CLB`** (`docs/protocols/v2/amendments.md`, `2026-12-16`), closing Cycle 1 at reduced exploratory scope with zero Stage-1-eligible checkpoints and recording protected §14 canonical distributed RL and unrun arms explicitly as `not run`.
+- **Protocol v2-IT Unit 1** pre-registration (`docs/protocols/v2/v2_it_unit1_registration.md`, frozen prior to execution at commit `eb8badd`), companion Feynman–Kac formal note (`docs/reports/v2/v2-it-feynman-kac-formal-note.md`), configuration (`configs/protocols/v2_it/unit1_playworld_v1.yaml`), batched inference-time engine and paired statistical evaluation modules (`src/axiom_world/inference_time/`, `scripts/v2_it/`, `tests/test_v2_it_unit1.py`), and completed 275-cell technical report (`docs/reports/v2/v2-it-unit1-smc-report.md`).
 
 ### Changed
 - **Technical Report v1.3** (`docs/reports/v1/axiom-world-tech-report-v1.md`): documentary correction only — no v1 frozen episode, run, hash, score, paired delta, or Gate G6 verdict changed. Narrowed descriptions of `eval_template_ood`, `eval_rule_ood`, and `eval_adversarial` (`eval_comp_ood` unchanged), disclosed Track-A `modules_to_save: null` asymmetry, noted the stale static comment in `b5_playworld_dpo.yaml`, and synchronized `v2.0-CLB` (`frozen 2026-08-30`) and forward roadmap status.
-- Amended Protocol Index Rule 3 (`docs/protocols/README.md`) to permit dated, versioned documentary corrections to closed records while keeping closed records immutable in place.
-- Updated `docs/roadmap.md` to the v2 roadmap revision (adding `v2-IT`, planned `v2-AP` first unit, `§13` feasibility diagnostic, CLB first-cycle rules, v1.3 correction summary, and verified prior-art references).
-- Updated `README.md`, `CITATION.cff`, and `hf_cards/v1/` cards to align with Technical Report v1.3 and Concept DOI `10.5281/zenodo.22052148`.
+- Amended Protocol Index Rule 3 (`docs/protocols/README.md`) to permit dated, versioned documentary corrections to closed records while keeping closed records immutable in place, and synchronized lineage entries for `v2.4-CLB` and `v2-IT` Unit 1.
+- Updated `docs/roadmap.md`, `README.md`, `docs/README.md`, `CITATION.cff`, and `hf_cards/v1/` cards to align with Technical Report v1.3, `v2.4-CLB` early closure, `v2-IT` Unit 1 completion, and current repository paths.
 
 
 ## [2.0.0] — 2026-08-30
@@ -77,6 +78,7 @@ First public release. Protocol v1.4 complete: environment, frozen evaluation
 suites, full experiment matrix, 3-seed confirmation, technical report,
 curated champion adapter, and datasets.
 
-[Unreleased]: https://github.com/m97j/axiom-world/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/m97j/axiom-world/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/m97j/axiom-world/compare/v1.0.1...v2.0.0
 [1.0.1]: https://github.com/m97j/axiom-world/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/m97j/axiom-world/releases/tag/v1.0.0

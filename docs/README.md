@@ -11,12 +11,9 @@ Axiom-World separates two kinds of documents, and they age differently.
 | Path | Kind | Contents |
 |---|---|---|
 | `docs/protocols/` | record | Pre-registration documents and amendment logs, by version. Start at [`protocols/README.md`](protocols/README.md). |
-| `docs/reports/` | record | Technical reports, by protocol version. |
+| `docs/reports/` | record | Curated technical reports and formal notes, by protocol version (`v1/`, `v2/`). |
 | `docs/experiments/` | record | Closure notes and post-mortems for individual experiment arms, by protocol version. |
-| `docs/specs/` | living | Contracts the machinery must satisfy: verifier, adapter, metrics. |
-| `docs/architecture.md` | living | Code layout, module responsibilities, extension points. |
-| `docs/data-governance.md` | living | Dataset construction, splits, leakage gates, fingerprinting. |
-| `docs/reproducibility.md` | living | Run artifacts, lineage enforcement, identity audits, reseeding. |
+| `docs/specs/` | living | Contracts the machinery must satisfy: [`verifier-contract.md`](specs/verifier-contract.md), [`adapter-contract.md`](specs/adapter-contract.md), [`metrics-definitions.md`](specs/metrics-definitions.md). |
 | `docs/roadmap.md` | living | Track sequencing and what each protocol version is for. |
 | `CHANGELOG.md` | living | Repository-level changes, by tag. |
 
@@ -24,8 +21,9 @@ Axiom-World separates two kinds of documents, and they age differently.
 
 1. [`docs/roadmap.md`](roadmap.md) — what this project is trying to establish.
 2. [`docs/protocols/README.md`](protocols/README.md) — which protocol produced which claims.
-3. `docs/reports/v1/` — the results themselves.
-4. [`docs/specs/verifier-contract.md`](specs/verifier-contract.md) — why the numbers are checkable.
+3. [`docs/reports/v1/axiom-world-tech-report-v1.md`](reports/v1/axiom-world-tech-report-v1.md) — Protocol v1.4 recipe-comparison results (Tech Report v1.3).
+4. [`docs/reports/v2/v2-it-unit1-smc-report.md`](reports/v2/v2-it-unit1-smc-report.md) and [`v2-it-feynman-kac-formal-note.md`](reports/v2/v2-it-feynman-kac-formal-note.md) — Protocol v2-IT Unit 1 decision-time computation results and formal audit.
+5. [`docs/specs/verifier-contract.md`](specs/verifier-contract.md) — why the numbers are checkable.
 
 ## Stable paths
 

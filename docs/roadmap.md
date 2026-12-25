@@ -1,6 +1,6 @@
 # Axiom-World Roadmap
 
-**Status:** Revised 2026-12-21. This is a protocol-level research roadmap (directions, questions, sequencing principles and status labels); it is not a protocol, a registration, a progress log or a results report.
+**Status:** Revised 2026-12-24. This is a protocol-level research roadmap (directions, questions, sequencing principles and status labels); it is not a protocol, a registration, a progress log or a results report.
 
 Experimental contracts are maintained in [the protocol index](protocols/README.md); selected, curated findings belong in research and engineering reports. Implementation progress, working notes, execution queues, run counts and costs are not roadmap entries.
 
@@ -590,7 +590,7 @@ v1       → completed / closed; three suite descriptions corrected (report v1.3
 v2       → active research phase
 v2-CLB   → protocol frozen 2026-08-30 / Cycle 1 closed early at reduced exploratory scope (Amendment v2.4-CLB, 2026-12-16); protected §14 distributed RL and unrun arms recorded as not run
 v2-AP    → planned / first unit planned / not protocolized
-v2-IT    → Unit 1 pre-registered 2026-12-16 (PlayWorld v1 SMC; prior to any tuning or evaluation run)
+v2-IT    → Unit 1 pre-registered 2026-12-16 and completed 2026-12-21 (PlayWorld v1 SMC; technical report published)
 v2-WE    → planned / not protocolized
 v3       → candidate / later; units proposed, not registered; feasibility diagnostic planned (design first)
 ```
@@ -630,10 +630,10 @@ Across future protocols:
 ## 12. Current Recommended Sequence
 
 With `v2-CLB` Cycle 1 closed early at reduced exploratory scope (`v2.4-CLB`,
-2026-12-16), the active execution priority is the pre-registered **v2-IT Unit 1**
-study on PlayWorld v1, followed by the first **v2-AP** unit (verifier-grounded
-online RL on PlayWorld v1), both strictly independent of `v2-CLB` checkpoints
-and frozen CLB suites. Any future `v2-CLB` Cycle 2 begins only under a fresh
+2026-12-16) and **v2-IT Unit 1** completed on PlayWorld v1 (`2026-12-21`), the
+next planned execution unit is the first **v2-AP** unit (verifier-grounded
+online RL on PlayWorld v1), strictly independent of `v2-CLB` checkpoints and
+frozen CLB suites. Any future `v2-CLB` Cycle 2 begins only under a fresh
 pre-registration after resolving the diagnosed Cycle-1 CF probe format collapse
 and late-training action-loop regression (`docs/protocols/v2/amendments.md`).
 Each study is closed before its scope expands, and the repository's fit for a
