@@ -1,0 +1,183 @@
+# Protocol v2-AP Unit 1 — Regularized Verifier-Grounded Online RL on PlayWorld v1
+# Pre-registration configuration (frozen before any calibration, pilot, or training run).
+# Reference: docs/protocols/v2/v2_ap_unit1_registration.md
+
+protocol_version: v2-AP-unit1
+registration_date: "2026-12-28"
+world: playworld_v1
+seed: 42
+
+clb_separation:
+  outside_v2_clb_scope: true
+  uses_clb_checkpoints: false
+  uses_clb_eval_suites: false
+  is_clb_distributed_rl: false
+  systems_characterization_scope: secondary_single_gpu_only
+
+parent_initialization:
+  phase1_unchanged: true
+  base_model_repo_id: Qwen/Qwen3-8B-Base
+  base_model_revision: 49e3418fbbbca6ecbdf9608b4d22e5a407081db4
+  dtype: bfloat16
+  attn_implementation: sdpa
+  merge_adapter: false
+  dual_adapter_ref_kl: true
+  parent_endpoint_id: B4v2
+  parent_hf_repo: m97j/aw-runs-b4
+  parent_hf_revision: ef9a32095d5c4ed10fe4ab9b5914b320a89dd024
+  parent_run_id: 20260814-023603-b4v2-playworld-sft-from-p1-s42-c56ed2
+  parent_adapter_subdir: artifacts/final_adapter
+  parent_adapter_weights_sha256: "sha256:5ba729c8dedb25ea4b440ca6e85b49a08c3c62bd973a5223fb319974a59e4f4a"
+  modules_to_save:
+    - lm_head
+    - embed_tokens
+  expected_saved_tensor_count: 506
+  parent_training_gpu_hours: 3.5
+
+data:
+  freeze_manifest_path: data/v1/eval_suites/freeze_manifest.json
+  expected_manifest_fingerprint: "sha256:3cdcbc30c99e492c45e126cd22feb903219b264f50cbd004ab01b734bd83b3b0"
+  eval_suites:
+    - eval_id
+    - eval_template_ood
+    - eval_comp_ood
+    - eval_rule_ood
+    - eval_adversarial
+  forbid_comp_ood_primitive_pair:
+    - capacity
+    - deposit
+  prompt_pool:
+    seed: 20261228
+    train_count_target: 2400
+    val_count_target: 300
+    grid_sizes: [5, 6, 7]
+    family_prefix: train-ap
+    val_family_prefix: train-ap-val
+  p1_retention:
+    hf_dataset_repo: m97j/axiom-general-posttrain
+    train_replay_path: p1/v1/p1_general_sft.jsonl
+    holdout_eval_path: p1/v1/p1_general_holdout.jsonl
+    holdout_records: 500
+    val_probe_records: 100
+
+curriculum:
+  calibration_rollouts_per_prompt: 8
+  calibration_temperature: 1.0
+  calibration_top_p: 0.95
+  calibration_max_new_tokens: 768
+  bands:
+    trivial_min_pass_rate: 1.0
+    easy_frontier_min_pass_rate: 0.625
+    core_frontier_min_pass_rate: 0.125
+    hard_zero_max_pass_rate: 0.0
+  stages:
+    - name: stage1_stabilize
+      end_fraction: 0.35
+      weights:
+        easy_frontier: 0.40
+        core_frontier: 0.55
+        hard_zero: 0.05
+        trivial: 0.00
+    - name: stage2_frontier_push
+      end_fraction: 0.75
+      weights:
+        easy_frontier: 0.15
+        core_frontier: 0.65
+        hard_zero: 0.20
+        trivial: 0.00
+    - name: stage3_consolidate
+      end_fraction: 1.00
+      weights:
+        easy_frontier: 0.10
+        core_frontier: 0.55
+        hard_zero: 0.30
+        trivial: 0.05
+
+rl_objective:
+  reward_mode: pass_gated
+  group_size: 8
+  prompts_per_update: 4
+  total_updates: 200
+  pilot_updates: 40
+  checkpoint_every_updates: 40
+  learning_rate: 2.0e-6
+  warmup_updates: 10
+  max_grad_norm: 1.0
+  rollout_temperature: 1.0
+  rollout_top_p: 0.95
+  max_completion_tokens: 768
+  advantage_mode: centered_unbiased
+  clip_eps_low: 0.20
+  clip_eps_high: 0.28
+  filter_binary_zero_var: true
+  min_group_reward_std: 1.0e-6
+  max_resample_attempts: 3
+  beta_kl: 0.04
+  entropy_coef_base: 0.01
+  entropy_coef_max: 0.04
+  entropy_target_floor: 0.06
+  entropy_target_ceiling: 0.25
+  sft_replay_coef: 0.15
+  sft_replay_every_updates: 2
+  sft_replay_playworld_fraction: 0.70
+  sft_replay_p1_fraction: 0.30
+
+guardrails:
+  rolling_window: 20
+  warmup_updates: 10
+  max_consecutive_non_finite: 3
+  min_rolling_entropy: 0.025
+  entropy_abort_consecutive: 20
+  max_rolling_kl: 0.35
+  kl_abort_consecutive: 15
+  max_effective_zero_var_frac: 0.65
+  starvation_abort_consecutive: 30
+  min_format_valid_rate: 0.85
+  max_truncation_rate: 0.10
+  format_abort_consecutive: 15
+  pilot_gate:
+    max_val_pass_drop: 0.02
+    min_entropy: 0.04
+    max_entropy: 0.40
+    max_kl: 0.20
+    min_format_valid_rate: 0.95
+    max_truncation_rate: 0.02
+    max_p1_probe_drop: 0.04
+  checkpoint_selection:
+    max_p1_probe_drop: 0.03
+    max_truncation_rate: 0.02
+
+evaluation:
+  methods:
+    - {name: greedy, budget: 1}
+    - {name: constrained_greedy, budget: 1}
+    - {name: best_of_n, budget: 4}
+    - {name: best_of_n, budget: 16}
+    - {name: legality_pruned_beam, budget: 4}
+    - {name: legality_pruned_beam, budget: 16}
+  temperature: 1.0
+  top_p: 0.95
+  max_new_tokens: 768
+  bootstrap_resamples: 10000
+  permutation_iterations: 10000
+  holm_alpha: 0.05
+  p1_retention_max_drop: 0.03
+  confirmatory_contrasts:
+    - AP-Q1_ap1_vs_b6r_greedy_all5
+    - AP-Q2_ap1_vs_b4v2_greedy_all5
+    - AP-Q3_ap1_vs_b4v2_greedy_comp_ood
+    - AP-Q4_ap1_vs_b6r_bon16_all5
+    - AP-Q5_ap1_vs_b4v2_p1_retention
+
+v2_it_pareto_anchors:
+  device: NVIDIA RTX PRO 6000 Blackwell Server Edition (96GB)
+  anchors:
+    - {endpoint: B4v2, method: greedy, budget: 1, train_gpu_h: 3.5, pass_all5: 0.4387, pass_comp_ood: 0.2900, infer_gpu_s: 0.28, tokens_per_solved: 908}
+    - {endpoint: B4v2, method: constrained_greedy, budget: 1, train_gpu_h: 3.5, pass_all5: 0.7600, pass_comp_ood: 0.6600, infer_gpu_s: 0.21, tokens_per_solved: 1912}
+    - {endpoint: B4v2, method: best_of_n, budget: 4, train_gpu_h: 3.5, pass_all5: 0.5513, pass_comp_ood: 0.4067, infer_gpu_s: 0.47, tokens_per_solved: 2887}
+    - {endpoint: B4v2, method: best_of_n, budget: 16, train_gpu_h: 3.5, pass_all5: 0.7993, pass_comp_ood: 0.6967, infer_gpu_s: 1.59, tokens_per_solved: 7952}
+    - {endpoint: B4v2, method: legality_pruned_beam, budget: 16, train_gpu_h: 3.5, pass_all5: 0.8187, pass_comp_ood: 0.7900, infer_gpu_s: 3.97, tokens_per_solved: 30970}
+    - {endpoint: B4v2, method: best_of_n, budget: 64, train_gpu_h: 3.5, pass_all5: 0.8993, pass_comp_ood: 0.8500, infer_gpu_s: 6.01, tokens_per_solved: 28282}
+    - {endpoint: B6-R, method: greedy, budget: 1, train_gpu_h: 15.5, pass_all5: 0.3507, pass_comp_ood: 0.2400, infer_gpu_s: 0.32, tokens_per_solved: 1162}
+    - {endpoint: B6-R, method: best_of_n, budget: 16, train_gpu_h: 15.5, pass_all5: 0.5860, pass_comp_ood: 0.5067, infer_gpu_s: 1.70, tokens_per_solved: 11091}
+    - {endpoint: B6-R, method: legality_pruned_beam, budget: 16, train_gpu_h: 15.5, pass_all5: 0.8187, pass_comp_ood: 0.7833, infer_gpu_s: 3.97, tokens_per_solved: 30923}
