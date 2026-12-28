@@ -38,14 +38,18 @@ from axiom_world.v2_ap import (
     compute_pareto_frontier,
     evaluate_pilot_gate,
     filter_zero_variance_groups,
+    run_ap1b_fresh_seed_confirmatory_family,
+    run_ap1b_sensitivity_family,
     run_ap_confirmatory_family,
     schulman_k3_kl_mean,
     schulman_k3_kl_scalar,
     select_best_checkpoint,
+    summarize_multi_seed_deltas,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = REPO_ROOT / "configs/protocols/v2_ap/unit1_playworld_v1.yaml"
+UNIT1B_CONFIG_PATH = REPO_ROOT / "configs/protocols/v2_ap/unit1b_playworld_v1.yaml"
 FREEZE_PATH = REPO_ROOT / "data/v1/eval_suites/freeze_manifest.json"
 
 
@@ -481,3 +485,153 @@ def test_cli_end_to_end_pool_train_and_eval_mock(tmp_path: Path) -> None:
     assert eval_summary["all_replays_exact_match"] is True
     assert len(eval_summary["confirmatory_holm_family"]) == 5
     assert "N_10000" in eval_summary["unified_pareto_frontiers"]
+
+
+# ---------------------------------------------------------------------------
+# 7. Protocol v2-AP Unit 1b (3-seed paired-parent + relaxed-KL sensitivity)
+# ---------------------------------------------------------------------------
+
+
+def test_v2_ap_unit1b_config_contract_zero_amendment_and_pinned_parents() -> None:
+    cfg = yaml.safe_load(UNIT1B_CONFIG_PATH.read_text(encoding="utf-8"))
+    assert cfg["protocol_version"] == "v2-AP-unit1b"
+    assert cfg["zero_amendment_target"] is True
+    assert cfg["clb_separation"]["outside_v2_clb_scope"] is True
+    assert cfg["clb_separation"]["is_clb_distributed_rl"] is False
+    assert cfg["clb_separation"]["systems_characterization_scope"] == SYSTEMS_SCOPE_LABEL
+    assert cfg["base_model"]["merge_adapter"] is False
+    assert cfg["base_model"]["dual_adapter_ref_kl"] is True
+    assert cfg["base_model"]["modules_to_save"] == ["lm_head", "embed_tokens"]
+
+    # Zero-amendment pre-calibrated entropy thresholds anchored to Unit 1 H_0 = 0.0390
+    assert cfg["guardrails"]["empirical_parent_h0_reference"] == pytest.approx(0.0390)
+    assert cfg["guardrails"]["min_rolling_entropy"] == pytest.approx(0.012)
+    assert cfg["guardrails"]["pilot_gate"]["min_entropy"] == pytest.approx(0.020)
+
+    # All 3 new arms pinned with cryptographic parent SHAs
+    arms = cfg["arms"]
+    assert set(arms) == {"AP1-s43", "AP1-s44", "AP1-s42-relaxed"}
+    assert arms["AP1-s43"]["parent_endpoint_id"] == "B4v2-s43"
+    assert arms["AP1-s43"]["parent_adapter_weights_sha256"].startswith("sha256:701d4344")
+    assert arms["AP1-s43"]["beta_kl"] == pytest.approx(0.04)
+    assert arms["AP1-s43"]["total_updates"] == 200
+    assert arms["AP1-s44"]["parent_endpoint_id"] == "B4v2-s44"
+    assert arms["AP1-s44"]["parent_adapter_weights_sha256"].startswith("sha256:9e578ea0")
+    assert arms["AP1-s42-relaxed"]["beta_kl"] == pytest.approx(0.01)
+    assert arms["AP1-s42-relaxed"]["total_updates"] == 400
+    assert arms["AP1-s42-relaxed"]["reuse_stage_a_from_campaign"] == "aw-v2-ap-unit1-20261228"
+    assert len(cfg["evaluation"]["fresh_seed_confirmatory_contrasts"]) == 5
+    assert len(cfg["evaluation"]["sensitivity_confirmatory_contrasts"]) == 4
+
+
+def test_unit1b_relaxed_arm_proportional_400_step_curriculum() -> None:
+    pool = [
+        CalibratedPrompt("e1", "train-ap-0", "p", "{}", 6, 8, 0.75, DifficultyBand.EASY_FRONTIER),
+        CalibratedPrompt("c1", "train-ap-0", "p", "{}", 3, 8, 0.375, DifficultyBand.CORE_FRONTIER),
+        CalibratedPrompt("h1", "train-ap-0", "p", "{}", 0, 8, 0.0, DifficultyBand.HARD_ZERO),
+        CalibratedPrompt("t1", "train-ap-0", "p", "{}", 8, 8, 1.0, DifficultyBand.TRIVIAL),
+    ]
+    sched = CurriculumScheduler(pool, total_updates=400, seed=42)
+    assert sched.stage_for_step(1).name == "stage1_stabilize"
+    assert sched.stage_for_step(140).name == "stage1_stabilize"
+    assert sched.stage_for_step(141).name == "stage2_frontier_push"
+    assert sched.stage_for_step(300).name == "stage2_frontier_push"
+    assert sched.stage_for_step(301).name == "stage3_consolidate"
+    assert sched.stage_for_step(400).name == "stage3_consolidate"
+
+
+def test_unit1b_fresh_seed_confirmatory_and_sensitivity_families() -> None:
+    fresh = run_ap1b_fresh_seed_confirmatory_family(
+        ap1_bon4_all5_fresh=[1.0] * 140 + [0.0] * 60,
+        b4v2_bon4_all5_fresh=[1.0] * 100 + [0.0] * 100,
+        ap1_bon4_comp_ood_fresh=[1.0] * 45 + [0.0] * 35,
+        b4v2_bon4_comp_ood_fresh=[1.0] * 25 + [0.0] * 55,
+        ap1_bon16_all5_fresh=[1.0] * 140 + [0.0] * 60,
+        b4v2_bon16_all5_fresh=[1.0] * 170 + [0.0] * 30,
+        b6r_bon16_all5_repeated=[1.0] * 90 + [0.0] * 110,
+        ap1_p1_holdout_fresh=[1.0] * 82 + [0.0] * 18,
+        b4v2_p1_holdout_fresh=[1.0] * 81 + [0.0] * 19,
+        resamples=400,
+        alpha=0.05,
+        seed=42,
+    )
+    by_id = {c.contrast_id: c for c in fresh}
+    assert len(by_id) == 5
+    assert by_id["AP1b-Q1a_ap1_vs_b4v2_bon4_all5_fresh_s43_s44"].delta > 0.15
+    assert by_id["AP1b-Q1a_ap1_vs_b4v2_bon4_all5_fresh_s43_s44"].significant_holm is True
+    assert by_id["AP1b-Q1b_ap1_vs_b4v2_bon4_comp_ood_fresh_s43_s44"].significant_holm is True
+    assert by_id["AP1b-Q1c_ap1_vs_b4v2_bon16_all5_fresh_s43_s44"].delta < -0.10
+    assert by_id["AP1b-Q1c_ap1_vs_b4v2_bon16_all5_fresh_s43_s44"].significant_holm is True
+    assert by_id["AP1b-Q2_ap1_vs_b6r_bon16_all5_fresh_s43_s44"].significant_holm is True
+    assert by_id["AP1b-Q3_ap1_vs_b4v2_p1_retention_fresh_s43_s44"].significant_holm is False
+
+    sens = run_ap1b_sensitivity_family(
+        relaxed_greedy_all5=[1.0] * 65 + [0.0] * 35,
+        b4v2_greedy_all5=[1.0] * 40 + [0.0] * 60,
+        ap1_s42_greedy_all5=[1.0] * 42 + [0.0] * 58,
+        relaxed_bon16_all5=[1.0] * 60 + [0.0] * 40,
+        ap1_s42_bon16_all5=[1.0] * 80 + [0.0] * 20,
+        relaxed_p1_holdout=[1.0] * 79 + [0.0] * 21,
+        b4v2_p1_holdout=[1.0] * 80 + [0.0] * 20,
+        resamples=400,
+        alpha=0.05,
+        seed=42,
+    )
+    s_by_id = {c.contrast_id: c for c in sens}
+    assert len(s_by_id) == 4
+    assert s_by_id["AP1b-S1_relaxed_vs_b4v2_greedy_all5_s42"].significant_holm is True
+    assert s_by_id["AP1b-S3_relaxed_vs_ap1_bon16_all5_s42"].delta < 0.0
+    assert s_by_id["AP1b-S4_relaxed_vs_b4v2_p1_retention_s42"].significant_holm is False
+
+
+def test_summarize_multi_seed_deltas_sign_consistency_and_sd() -> None:
+    agg = summarize_multi_seed_deltas(
+        "best_of_n_4_all5",
+        {42: 0.60, 43: 0.62, 44: 0.64},
+        {42: 0.55, 43: 0.56, 44: 0.57},
+    )
+    assert agg.seeds == (42, 43, 44)
+    assert agg.mean_delta == pytest.approx(0.06)
+    assert agg.sd_delta == pytest.approx(0.01)
+    assert agg.positive_seeds == 3
+    assert agg.negative_seeds == 0
+    assert agg.sign_consistent is True
+
+    mixed = summarize_multi_seed_deltas(
+        "greedy_all5",
+        {42: 0.45, 43: 0.42, 44: 0.46},
+        {42: 0.44, 43: 0.44, 44: 0.44},
+    )
+    assert mixed.sign_consistent is False
+    assert mixed.positive_seeds == 2
+    assert mixed.negative_seeds == 1
+
+
+def test_unit1b_analysis_cli_dry_run_mock(tmp_path: Path) -> None:
+    out_dir = tmp_path / "unit1b_mock"
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(REPO_ROOT / "scripts/v2_ap/run_v2_ap_unit1b_analysis.py"),
+            "--dry-run-mock",
+            "--episodes-per-suite",
+            "10",
+            "--resamples",
+            "200",
+            "--output-dir",
+            str(out_dir),
+        ],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    summary = json.loads((out_dir / "unit1b_analysis_summary.json").read_text(encoding="utf-8"))
+    assert summary["protocol_version"] == "v2-AP-unit1b"
+    assert summary["zero_amendment_target"] is True
+    assert summary["clb_separation"]["is_clb_distributed_rl"] is False
+    assert len(summary["fresh_seed_confirmatory_family"]) == 5
+    assert len(summary["sensitivity_confirmatory_family"]) == 4
+    assert len(summary["recipe_3seed_summaries"]) == 2
+    assert "N_10000" in summary["unified_pareto_frontiers"]

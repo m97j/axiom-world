@@ -1,0 +1,219 @@
+# Protocol v2-AP Unit 1b — Three-Seed Paired-Parent Confirmatory Replication & Relaxed-KL Sensitivity
+# Pre-registration configuration (frozen before any Unit 1b calibration, training, or evaluation run).
+# Reference: docs/protocols/v2/v2_ap_unit1b_registration.md
+
+protocol_version: v2-AP-unit1b
+registration_date: "2026-12-28"
+world: playworld_v1
+zero_amendment_target: true
+predecessor_campaign_id: aw-v2-ap-unit1-20261228
+
+clb_separation:
+  outside_v2_clb_scope: true
+  uses_clb_checkpoints: false
+  uses_clb_eval_suites: false
+  is_clb_distributed_rl: false
+  systems_characterization_scope: secondary_single_gpu_only
+
+base_model:
+  phase1_unchanged: true
+  repo_id: Qwen/Qwen3-8B-Base
+  revision: 49e3418fbbbca6ecbdf9608b4d22e5a407081db4
+  dtype: bfloat16
+  attn_implementation: sdpa
+  merge_adapter: false
+  dual_adapter_ref_kl: true
+  modules_to_save:
+    - lm_head
+    - embed_tokens
+  expected_saved_tensor_count: 506
+  parent_training_gpu_hours: 3.5
+
+arms:
+  AP1-s43:
+    role: fresh_paired_confirmatory_seed
+    seed: 43
+    parent_endpoint_id: B4v2-s43
+    parent_hf_repo: m97j/aw-runs-seeds
+    parent_hf_revision: b49b5aa9cd94afa4df0f34304fee1daaad08331c
+    parent_run_id: 20260817-151254--b4v2-playworld-sft-from-p1-s43--s43--c04b9c
+    parent_adapter_subdir: artifacts/final_adapter
+    parent_adapter_weights_sha256: "sha256:701d4344cc6facb2e52025865bc9299b5081f0c0d61675459214f86dbdb99a96"
+    reuse_stage_a_from_campaign: null
+    evaluate_paired_parent: true
+    beta_kl: 0.04
+    total_updates: 200
+    pilot_updates: 40
+    checkpoint_steps: [40, 80, 120, 160, 200]
+
+  AP1-s44:
+    role: fresh_paired_confirmatory_seed
+    seed: 44
+    parent_endpoint_id: B4v2-s44
+    parent_hf_repo: m97j/aw-runs-seeds
+    parent_hf_revision: e264e6abcd31a59be9d6f42ad4a64b8938240dde
+    parent_run_id: 20260818-090731--b4v2-playworld-sft-from-p1-s44--s44--1c8f72
+    parent_adapter_subdir: artifacts/final_adapter
+    parent_adapter_weights_sha256: "sha256:9e578ea05697f71709ae2161c5985529d3809a6703206bfc4032eea59b7e6126"
+    reuse_stage_a_from_campaign: null
+    evaluate_paired_parent: true
+    beta_kl: 0.04
+    total_updates: 200
+    pilot_updates: 40
+    checkpoint_steps: [40, 80, 120, 160, 200]
+
+  AP1-s42-relaxed:
+    role: relaxed_kl_extended_budget_sensitivity
+    seed: 42
+    parent_endpoint_id: B4v2-s42
+    parent_hf_repo: m97j/aw-runs-b4
+    parent_hf_revision: ef9a32095d5c4ed10fe4ab9b5914b320a89dd024
+    parent_run_id: 20260814-023603-b4v2-playworld-sft-from-p1-s42-c56ed2
+    parent_adapter_subdir: artifacts/final_adapter
+    parent_adapter_weights_sha256: "sha256:5ba729c8dedb25ea4b440ca6e85b49a08c3c62bd973a5223fb319974a59e4f4a"
+    reuse_stage_a_from_campaign: aw-v2-ap-unit1-20261228
+    evaluate_paired_parent: false
+    beta_kl: 0.01
+    total_updates: 400
+    pilot_updates: 40
+    checkpoint_steps: [40, 80, 120, 160, 200, 280, 360, 400]
+
+completed_seed42_anchor:
+  endpoint_id: AP1-s42
+  campaign_id: aw-v2-ap-unit1-20261228
+  registration_commit_sha: a4f12840849a3983f4f943592d7ca8bb55cd984c
+  selected_checkpoint: ckpt-step0160
+  adapter_sha256: "sha256:6d1aa129e1c86787ccb9c9e7b81e89d7fd3056e1b96db1eeeac3afcf80606cfa"
+  empirical_parent_step1_5_entropy_h0: 0.0390
+
+data:
+  freeze_manifest_path: data/v1/eval_suites/freeze_manifest.json
+  expected_manifest_fingerprint: "sha256:3cdcbc30c99e492c45e126cd22feb903219b264f50cbd004ab01b734bd83b3b0"
+  eval_suites:
+    - eval_id
+    - eval_template_ood
+    - eval_comp_ood
+    - eval_rule_ood
+    - eval_adversarial
+  forbid_comp_ood_primitive_pair:
+    - capacity
+    - deposit
+  prompt_pool:
+    seed: 20261228
+    train_count_target: 2400
+    val_count_target: 300
+    grid_sizes: [5, 6, 7]
+    family_prefix: train-ap
+    val_family_prefix: train-ap-val
+  p1_retention:
+    hf_dataset_repo: m97j/axiom-general-posttrain
+    hf_dataset_revision: 9be8802d790ef772120b70d243883112c0ec0096
+    train_replay_path: p1/v1/p1_general_sft.jsonl
+    holdout_eval_path: p1/v1/p1_general_holdout.jsonl
+    holdout_records: 500
+    val_probe_records: 100
+
+curriculum:
+  calibration_rollouts_per_prompt: 8
+  calibration_temperature: 1.0
+  calibration_top_p: 0.95
+  calibration_max_new_tokens: 768
+  bands:
+    trivial_min_pass_rate: 1.0
+    easy_frontier_min_pass_rate: 0.625
+    core_frontier_min_pass_rate: 0.125
+    hard_zero_max_pass_rate: 0.0
+  stages:
+    - name: stage1_stabilize
+      end_fraction: 0.35
+      weights: {easy_frontier: 0.40, core_frontier: 0.55, hard_zero: 0.05, trivial: 0.00}
+    - name: stage2_frontier_push
+      end_fraction: 0.75
+      weights: {easy_frontier: 0.15, core_frontier: 0.65, hard_zero: 0.20, trivial: 0.00}
+    - name: stage3_consolidate
+      end_fraction: 1.00
+      weights: {easy_frontier: 0.10, core_frontier: 0.55, hard_zero: 0.30, trivial: 0.05}
+
+rl_objective_shared:
+  reward_mode: pass_gated
+  group_size: 8
+  prompts_per_update: 4
+  learning_rate: 2.0e-6
+  warmup_updates: 10
+  max_grad_norm: 1.0
+  rollout_temperature: 1.0
+  rollout_top_p: 0.95
+  max_completion_tokens: 768
+  advantage_mode: centered_unbiased
+  clip_eps_low: 0.20
+  clip_eps_high: 0.28
+  filter_binary_zero_var: true
+  min_group_reward_std: 1.0e-6
+  max_resample_attempts: 3
+  entropy_coef_base: 0.01
+  entropy_coef_max: 0.04
+  entropy_target_floor: 0.06
+  entropy_target_ceiling: 0.25
+  sft_replay_coef: 0.15
+  sft_replay_every_updates: 2
+  sft_replay_playworld_fraction: 0.70
+  sft_replay_p1_fraction: 0.30
+
+# Pre-calibrated to Unit 1 empirical unmerged PEFT BF16 parent baseline H_0 = 0.0390 nats/token.
+guardrails:
+  empirical_parent_h0_reference: 0.0390
+  rolling_window: 20
+  warmup_updates: 10
+  max_consecutive_non_finite: 3
+  min_rolling_entropy: 0.012
+  entropy_abort_consecutive: 20
+  max_rolling_kl: 0.35
+  kl_abort_consecutive: 15
+  max_effective_zero_var_frac: 0.65
+  starvation_abort_consecutive: 30
+  min_format_valid_rate: 0.85
+  max_truncation_rate: 0.10
+  format_abort_consecutive: 15
+  pilot_gate:
+    max_val_pass_drop: 0.02
+    min_entropy: 0.020
+    max_entropy: 0.40
+    max_kl: 0.20
+    min_format_valid_rate: 0.95
+    max_truncation_rate: 0.02
+    max_p1_probe_drop: 0.04
+  checkpoint_selection:
+    max_p1_probe_drop: 0.03
+    max_truncation_rate: 0.02
+
+evaluation:
+  rl_arm_methods:
+    - {name: greedy, budget: 1}
+    - {name: constrained_greedy, budget: 1}
+    - {name: best_of_n, budget: 4}
+    - {name: best_of_n, budget: 16}
+    - {name: legality_pruned_beam, budget: 4}
+    - {name: legality_pruned_beam, budget: 16}
+  paired_parent_methods:
+    - {name: greedy, budget: 1}
+    - {name: constrained_greedy, budget: 1}
+    - {name: best_of_n, budget: 4}
+    - {name: best_of_n, budget: 16}
+  temperature: 1.0
+  top_p: 0.95
+  max_new_tokens: 768
+  bootstrap_resamples: 10000
+  permutation_iterations: 10000
+  holm_alpha: 0.05
+  p1_retention_max_drop: 0.03
+  fresh_seed_confirmatory_contrasts:
+    - AP1b-Q1a_ap1_vs_b4v2_bon4_all5_fresh_s43_s44
+    - AP1b-Q1b_ap1_vs_b4v2_bon4_comp_ood_fresh_s43_s44
+    - AP1b-Q1c_ap1_vs_b4v2_bon16_all5_fresh_s43_s44
+    - AP1b-Q2_ap1_vs_b6r_bon16_all5_fresh_s43_s44
+    - AP1b-Q3_ap1_vs_b4v2_p1_retention_fresh_s43_s44
+  sensitivity_confirmatory_contrasts:
+    - AP1b-S1_relaxed_vs_b4v2_greedy_all5_s42
+    - AP1b-S2_relaxed_vs_ap1_greedy_all5_s42
+    - AP1b-S3_relaxed_vs_ap1_bon16_all5_s42
+    - AP1b-S4_relaxed_vs_b4v2_p1_retention_s42

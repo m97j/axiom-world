@@ -40,9 +40,13 @@ from axiom_world.v2_ap.objective import (
 from axiom_world.v2_ap.pareto import (
     BreakEvenComparison,
     ParetoPoint,
+    SeedAggregateSummary,
     compare_break_even,
     compute_pareto_frontier,
+    run_ap1b_fresh_seed_confirmatory_family,
+    run_ap1b_sensitivity_family,
     run_ap_confirmatory_family,
+    summarize_multi_seed_deltas,
 )
 from axiom_world.v2_ap.profiler import (
     SYSTEMS_SCOPE_LABEL,
@@ -68,6 +72,7 @@ __all__ = [
     "ReplayExample",
     "RolloutGroup",
     "SYSTEMS_SCOPE_LABEL",
+    "SeedAggregateSummary",
     "SingleGpuSystemsProfiler",
     "StepSystemsRecord",
     "StepTelemetry",
@@ -85,8 +90,11 @@ __all__ = [
     "compute_rl_step_loss_torch",
     "evaluate_pilot_gate",
     "filter_zero_variance_groups",
+    "run_ap1b_fresh_seed_confirmatory_family",
+    "run_ap1b_sensitivity_family",
     "run_ap_confirmatory_family",
     "schulman_k3_kl_mean",
     "schulman_k3_kl_scalar",
     "select_best_checkpoint",
+    "summarize_multi_seed_deltas",
 ]
