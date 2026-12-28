@@ -4,7 +4,7 @@
 
 Does general-reasoning SFT before task tuning transfer better than direct task tuning, and how much competence does decision-time search unlock when model weights and world dynamics are held fixed? Axiom-World tests both questions with frozen, fingerprint-pinned evaluation suites, SHA-256 artifact lineage, independent CPU replay verification, and full reporting of negative and falsified results.
 
-- **Reports:** [v2-IT Unit 1 Report](docs/reports/v2/v2-it-unit1-smc-report.md) · [Feynman–Kac Formal Note](docs/reports/v2/v2-it-feynman-kac-formal-note.md) · [v1.3 Tech Report](docs/reports/v1/axiom-world-tech-report-v1.md) ([Zenodo v1.3 DOI](https://doi.org/10.5281/zenodo.25619727) · [All Versions](https://doi.org/10.5281/zenodo.22052148))
+- **Reports:** [v2-AP Unit 1 Report](docs/reports/v2/v2-ap-unit1-rl-report.md) · [v2-IT Unit 1 Report](docs/reports/v2/v2-it-unit1-smc-report.md) · [Feynman–Kac Formal Note](docs/reports/v2/v2-it-feynman-kac-formal-note.md) · [v1.3 Tech Report](docs/reports/v1/axiom-world-tech-report-v1.md) ([Zenodo v1.3 DOI](https://doi.org/10.5281/zenodo.25619727) · [All Versions](https://doi.org/10.5281/zenodo.22052148))
 - **Program & Artifacts:** [Protocol Index](docs/protocols/README.md) · [Research Roadmap](docs/roadmap.md) · [HF Collection](https://huggingface.co/collections/m97j/axiom-world) ([`aw-qwen3-8b-v1`](https://huggingface.co/m97j/aw-qwen3-8b-v1), [`aw-playworld`](https://huggingface.co/datasets/m97j/aw-playworld), [`axiom-general-posttrain`](https://huggingface.co/datasets/m97j/axiom-general-posttrain))
 
 ---
@@ -18,8 +18,9 @@ Every quantitative claim in this repository is attributable to a single pre-regi
 | **v1.4** | Closed (`v1.3` archival edition) | Does two-stage post-training outperform direct task tuning? Where do offline DPO and verifier-rewarded GRPO help or fail? | [`docs/protocols/v1/`](docs/protocols/v1/), [v1.3 report](docs/reports/v1/axiom-world-tech-report-v1.md) |
 | **v2.0-CLB** | Cycle 1 closed early ([`v2.4-CLB`](docs/protocols/v2/amendments.md), `2026-12-16`) | Under partial observability, does explicit belief maintenance improve closed-loop success and counterfactual transition accuracy? *(Zero Cycle-1 checkpoints passed strict Stage-1 adjudication; §14 distributed RL recorded `not run`.)* | [`docs/protocols/v2/`](docs/protocols/v2/), [`catastrophe_adjudication_v2.md`](docs/protocols/v2/catastrophe_adjudication_v2.md) |
 | **v2-IT (Unit 1)** | **Completed (`2026-12-21`)** | With model weights and PlayWorld v1 held fixed, how much competence does sequential Monte Carlo and matched decision-time search unlock across post-training strata? | [`v2_it_unit1_registration.md`](docs/protocols/v2/v2_it_unit1_registration.md), [Unit 1 report](docs/reports/v2/v2-it-unit1-smc-report.md) |
+| **v2-AP (Unit 1)** | **Completed (`2026-12-28`)** | With Phase 1 unchanged and v1 GRPO prerequisites in place, can regularized single-GPU verifier-grounded online RL improve `B4v2` without OOD or general-retention loss, and where does it sit on the unified `v2-IT` Pareto frontier? | [`v2_ap_unit1_registration.md`](docs/protocols/v2/v2_ap_unit1_registration.md), [`A-AP1`](docs/protocols/v2/v2_ap_unit1_amendments.md), [Unit 1 report](docs/reports/v2/v2-ap-unit1-rl-report.md) |
 
-Planned next tracks in [`docs/roadmap.md`](docs/roadmap.md): **v2-AP** (regularized verifier-grounded online RL on PlayWorld v1), **v2-WE** (world-complexity scaling), and **v3** (executable world representations / `§13` diagnostic).
+Planned next tracks in [`docs/roadmap.md`](docs/roadmap.md): **v2-WE** (world-complexity scaling) and **v3** (executable world representations / `§13` diagnostic).
 
 ---
 
@@ -65,6 +66,22 @@ Key verified findings (Holm–Bonferroni family-wise $\alpha = 0.05$, $N = 1{,}5
 
 ---
 
+## Headline Results: Protocol v2-AP Unit 1 (Regularized Single-GPU Online RL & Unified Pareto)
+
+Pre-registered at commit `a4f1284` prior to execution ([registration](docs/protocols/v2/v2_ap_unit1_registration.md), [pre-confirmatory Amendment A-AP1](docs/protocols/v2/v2_ap_unit1_amendments.md), [technical report](docs/reports/v2/v2-ap-unit1-rl-report.md)), Protocol v2-AP Unit 1 initialized from frozen `B4v2` (`Phase 1` unchanged) and trained sealed endpoint `AP1` (`ckpt-step0160`, `5.29` cumulative training GPU-h) using parent pass-rate curriculum (`2,400` leakage-gated prompts), dynamic zero-variance group filtering, unbiased centered advantages, parent KL anchoring, adaptive entropy control, and disjoint PlayWorld + Phase-1 SFT replay (`30 / 30` frozen PlayWorld cells = `9,000` episodes, `100%` independent CPU replay match, plus `500`-record paired Phase-1 GSM8K/MATH holdout):
+
+| Endpoint | Train GPU-h | `greedy(1)` | `best_of_n(4)` | `best_of_n(16)` | `constrained_greedy(1)` | `beam(16)` | P1 Holdout (`n = 500`) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **`AP1`** (regularized online RL) | `5.29` | **`45.1%`** | **`60.9%`** *(comp-OOD **`50.7%`**)* | `76.7%` | `75.2%` | `81.5%` | **`82.2%`** (`+0.6 pp`) |
+| **`B4v2`** (two-stage SFT parent) | `3.50` | `43.9%` | `55.1%` *(comp-OOD `40.7%`)* | **`79.9%`** | **`76.0%`** | **`81.9%`** | `81.6%` |
+| **`B6-R`** (unregularized v1 GRPO) | `15.50` | `35.1%` | `48.7%` *(comp-OOD `42.0%`)* | `58.6%` | `76.1%` | `81.9%` | — |
+
+- **v1 GRPO recovery & zero forgetting (`AP-Q1`, `AP-Q4` confirmed, $p_{\text{Holm}} = 0.0005$; `AP-Q5` preserved):** `AP1` recovered **`+10.07 pp`** under `greedy(1)` and **`+18.07 pp`** under `best_of_n(16)` over `B6-R` at one-third the training compute, cut effective zero-variance groups to **`2.13%`**, and preserved Phase-1 math accuracy (`82.2%` vs. `81.6%`, `0.0%` truncation).
+- **Sharpening-versus-diversity crossover (`AP-Q2` null, $p_{\text{Holm}} = 0.8063$; `AP-Q3` preserved):** Greedy gain over `B4v2` was non-significant overall (`+1.27 pp`, concentrated in `eval_adversarial` `+7.67 pp`), yet exploratory paired analysis showed `AP1` significantly boosted low-budget stochastic search **`best_of_n(4)` by `+5.80 pp`** pooled ($p = 0.0001$) and **`+10.00 pp`** on genuine compositional OOD `eval_comp_ood` ($p = 0.0014$), before higher-entropy `B4v2` overtook `AP1` at `best_of_n(16)` (`-3.27 pp`, $p = 0.0010$).
+- **Unified compute Pareto frontier & §8 secondary single-GPU systems profile:** Across all deployment horizons ($1\text{k}$–$100\text{k}$ queries) when an exact legality simulator is available, `B4v2` + decision-time search (`constrained_greedy(1)` `76.0%` → `best_of_n(64)` `89.9%`) remains the global non-dominated frontier; without legality masking, `AP1:best_of_n(4)` strictly dominates `B6-R:best_of_n(16)` (`3.76×` faster, `10.2` fewer GPU-h). Single-GPU RL step profiling (`secondary_single_gpu_only`, `is_clb_distributed_rl = false`) isolated autoregressive rollout generation (`60.5%`) as the primary wall-clock bottleneck versus `0.04%` CPU verification.
+
+---
+
 ## Why This Exists & Design Guarantees
 
 Most post-training codebases report that a score went up. Axiom-World fixes — **before any experiment runs** — its research questions, falsification rules, experiment matrix, champion-selection criteria, statistical tests (paired bootstrap, sign-flip permutation, Holm–Bonferroni), and cryptographic artifact contracts. Every deviation is logged as a numbered amendment ([`docs/protocols/v1/amendments.md`](docs/protocols/v1/amendments.md), [`docs/protocols/v2/amendments.md`](docs/protocols/v2/amendments.md)), and engineering incidents are preserved in the as-run notebooks and audits.
@@ -96,7 +113,7 @@ If you fine-tune base models with LoRA or run verifier-guided RL / search, start
 ## Repository Layout
 
 ```text
-configs/                # base/, protocols/{v1,v2_it}/, releases/
+configs/                # base/, protocols/{v1,v2_it,v2_ap}/, releases/
 src/axiom_world/
   core/                 # config, context, manifest, lineage, fingerprints (the contract)
   runtime/              # environment audit + strict policy
@@ -105,14 +122,15 @@ src/axiom_world/
   data/                 # canonical records + build_data_bundle (single entrypoint)
   generation/           # backend abstraction, preference pair mining
   inference_time/       # v2-IT potentials, SMC/BoN/beam/constrained engines, paired stats
+  v2_ap/                # v2-AP curriculum, regularized RL objective, guardrails, profiler, Pareto
   training/             # TRL boundary, dataset adapter, verifier→GRPO reward bridge
   evaluation/           # runner, bootstrap CIs, paired comparisons, failure taxonomy
   models/               # adapter loading and serving-overlay helpers
   analysis/             # aggregation and statistical reporting
-scripts/                # audits/, common/, data/v1/, diagnostics/v1/, publish/v1/, v2_it/
+scripts/                # audits/, common/, data/v1/, diagnostics/v1/, publish/v1/, v2_it/, v2_ap/
 hf_cards/               # versioned Hugging Face model and dataset cards (SSOT)
 notebooks/protocol_v1/  # as-run campaign notebooks (aw_01–aw_11), outputs preserved
-tests/                  # CPU contract and inference-time tests
+tests/                  # CPU contract, inference-time, and v2-AP tests
 docs/                   # protocols/, reports/{v1,v2}/, experiments/v1/, specs/, roadmap.md
 ```
 
@@ -122,7 +140,7 @@ Records are layered by protocol version; machinery (`src/`, `tests/`, `scripts/c
 
 ## Reproducing
 
-Run the CPU contract and `v2-IT` unit test suite on any machine:
+Run the CPU contract, `v2-IT`, and `v2-AP` unit test suite on any machine:
 
 ```bash
 pip install -e ".[dev]" && pytest tests -q
@@ -139,7 +157,7 @@ python scripts/common/run_evaluation.py --config configs/protocols/v1/eval_playw
   --adapter-dir runs/<run>/artifacts/final_adapter                     # frozen suites, greedy
 ```
 
-Protocol v2-IT Unit 1 entrypoints live under `scripts/v2_it/` (`run_v2_it_equivalence_gate.py`, `run_v2_it_eval.py`, `run_v2_it_unit1_grid.py`) with pinned configuration [`configs/protocols/v2_it/unit1_playworld_v1.yaml`](configs/protocols/v2_it/unit1_playworld_v1.yaml). Every reported v1 number maps to a SHA-pinned run identifier in [v1.3 Report Appendix B](docs/reports/v1/axiom-world-tech-report-v1.md); public run artifacts live in `m97j/aw-runs-b4` and `m97j/aw-runs-seeds`.
+Protocol v2-IT Unit 1 entrypoints live under `scripts/v2_it/` (`run_v2_it_equivalence_gate.py`, `run_v2_it_eval.py`, `run_v2_it_unit1_grid.py`) with pinned configuration [`configs/protocols/v2_it/unit1_playworld_v1.yaml`](configs/protocols/v2_it/unit1_playworld_v1.yaml), and Protocol v2-AP Unit 1 entrypoints live under `scripts/v2_ap/` (`build_v2_ap_prompt_pool.py`, `run_v2_ap_unit1_train.py`, `run_v2_ap_unit1_eval_and_pareto.py`) with pinned configuration [`configs/protocols/v2_ap/unit1_playworld_v1.yaml`](configs/protocols/v2_ap/unit1_playworld_v1.yaml). Every reported v1 number maps to a SHA-pinned run identifier in [v1.3 Report Appendix B](docs/reports/v1/axiom-world-tech-report-v1.md); public run artifacts live in `m97j/aw-runs-b4` and `m97j/aw-runs-seeds`.
 
 ---
 
