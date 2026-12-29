@@ -23,7 +23,7 @@ Axiom-World separates two kinds of documents, and they age differently.
 2. [`docs/protocols/README.md`](protocols/README.md) — which protocol produced which claims.
 3. [`docs/reports/v1/axiom-world-tech-report-v1.md`](reports/v1/axiom-world-tech-report-v1.md) — Protocol v1.4 recipe-comparison results (Tech Report v1.3).
 4. [`docs/reports/v2/v2-it-unit1-smc-report.md`](reports/v2/v2-it-unit1-smc-report.md) and [`v2-it-feynman-kac-formal-note.md`](reports/v2/v2-it-feynman-kac-formal-note.md) — Protocol v2-IT Unit 1 decision-time computation results and formal audit.
-5. [`docs/reports/v2/v2-ap-unit1-rl-report.md`](reports/v2/v2-ap-unit1-rl-report.md) — Protocol v2-AP Unit 1 regularized verifier-grounded online RL and unified decision-time Pareto analysis.
+5. [`docs/reports/v2/v2-ap-unit1-rl-report.md`](reports/v2/v2-ap-unit1-rl-report.md) and [`v2-ap-unit1b-rl-report.md`](reports/v2/v2-ap-unit1b-rl-report.md) — Protocol v2-AP Unit 1 & Unit 1b (3-seed paired-parent replication and relaxed-KL scaling) regularized online RL and unified Pareto analysis.
 6. [`docs/specs/verifier-contract.md`](specs/verifier-contract.md) — why the numbers are checkable.
 
 ## Stable paths
