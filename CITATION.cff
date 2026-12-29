@@ -1,13 +1,19 @@
 cff-version: 1.2.0
-message: "If you use this framework or its results, please cite it as below."
-title: "Axiom-World: A Pre-Registered Study of Two-Stage Post-Training for Rule-Grounded Planning in a Verifiable Toy World"
+message: "If you use this framework or its results, please cite the relevant technical report below."
+title: "Axiom-World: Pre-Registered Studies of Post-Training Transfer, Decision-Time Computation, and Verifier-Grounded Online RL"
 authors:
   - family-names: "Kim"
     given-names: "Minjae"
 version: "2.0.0"
-date-released: "2026-12-15"
+date-released: "2026-12-29"
 url: "https://github.com/m97j/axiom-world"
 identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25741071"
+    description: "Concept DOI representing all versions of the Protocol v2 technical report (separate record continuing Protocol v1)"
+  - type: doi
+    value: "10.5281/zenodo.25741072"
+    description: "Version DOI for Technical Report v2.0 (Protocol v2: v2-IT Unit 1 & v2-AP Units 1-1b)"
   - type: doi
     value: "10.5281/zenodo.22052148"
     description: "Concept DOI representing all versions of the Protocol v1 technical report"
@@ -17,11 +23,11 @@ identifiers:
 
 preferred-citation:
   type: report
-  title: "Axiom-World: A Pre-Registered Study of Two-Stage Post-Training for Rule-Grounded Planning in a Verifiable Toy World"
+  title: "Axiom-World v2: Decision-Time Computation, Regularized Verifier-Grounded Online RL, and Unified Compute-Performance Frontiers on PlayWorld v1"
   authors:
     - family-names: "Kim"
       given-names: "Minjae"
-  doi: "10.5281/zenodo.22052148"
+  doi: "10.5281/zenodo.25741071"
   year: 2026
   institution: "Zenodo"
-  version: "1.3"
+  version: "2.0"

@@ -1,6 +1,6 @@
 # Axiom-World Roadmap
 
-**Status:** Revised 2026-12-24. This is a protocol-level research roadmap (directions, questions, sequencing principles and status labels); it is not a protocol, a registration, a progress log or a results report.
+**Status:** Revised 2026-12-29. This is a protocol-level research roadmap (directions, questions, sequencing principles and status labels); it is not a protocol, a registration, a progress log or a results report.
 
 Experimental contracts are maintained in [the protocol index](protocols/README.md); selected, curated findings belong in research and engineering reports. Implementation progress, working notes, execution queues, run counts and costs are not roadmap entries.
 
@@ -34,7 +34,7 @@ Protocol versions and public release versions are independent. Research cycles r
 | **v1 — Verifiable Recipe Comparison** | Which post-training recipe transfers to rule-grounded planning, and why? | **Closed.** Two-stage initialization wins on 5 suites × 3 seeds; DPO is approximately null; verifier-rewarded GRPO regresses and its failure mechanism is documented. Three suite descriptions and a Track-A adapter-contract asymmetry were documented in the v1.3 report (§2). |
 | **v2 — Closed-Loop World Interaction** | Can a post-trained language model maintain state, act sequentially, and reason under incomplete observation in a verifiable world? | **Current research phase.** |
 | **v2-CLB — Closed-Loop Belief** | Does explicit belief-state maintenance improve closed-loop competence and counterfactual transition prediction under partial observability? | **Protocol frozen (2026-08-30); Cycle 1 closed early at reduced exploratory scope (`v2.4-CLB`, 2026-12-16).** Zero Cycle-1 checkpoints passed strict Stage-1 adjudication (`catastrophe_adjudication_v2.md`); protected §14 canonical distributed RL and unrun arms are recorded explicitly as `not run` (§3). |
-| **v2-AP — Agent Capability Scaling** | How far can general-purpose reasoning and agent-workflow capability, followed by task post-training, be improved while keeping the world/evaluation axis controlled? | **Unit 1 pre-registered (2026-12-28).** Regularized verifier-grounded online RL on PlayWorld v1 ([registration](protocols/v2/v2_ap_unit1_registration.md); §4). |
+| **v2-AP — Agent Capability Scaling** | How far can general-purpose reasoning and agent-workflow capability, followed by task post-training, be improved while keeping the world/evaluation axis controlled? | **Units 1 & 1b completed (2026-12-28–29).** Regularized verifier-grounded online RL on PlayWorld v1 across three paired-parent seeds and relaxed-KL scaling ([Unit 1](reports/v2/v2-ap-unit1-rl-report.md), [Unit 1b](reports/v2/v2-ap-unit1b-rl-report.md), consolidated in [Tech Report v2.0](reports/v2/axiom-world-tech-report-v2.md); §4). |
 | **v2-IT — Inference-Time Computation** | With the model and the world held fixed, how much competence does computation at decision time buy, and how does it compare with what post-training buys? | **Unit 1 completed (2026-12-21).** Sequential Monte Carlo and matched decision-time search over partial plans on PlayWorld v1 ([registration](protocols/v2/v2_it_unit1_registration.md), [formal note](reports/v2/v2-it-feynman-kac-formal-note.md), [report](reports/v2/v2-it-unit1-smc-report.md); §5). |
 | **v2-WE — World Extension** | How does learned capability change as the world becomes longer-horizon, larger, and more interactive? | **Planned.** Not yet protocolized. |
 | **v3 — Executable World Models** | Can the model represent, construct, inspect, and revise executable world dynamics whose behavior remains exactly checkable? | **Candidate / later.** Research units (§9) are proposed, not registered. A feasibility diagnostic on executable hypotheses is planned, starting with its design (§13). |
@@ -630,14 +630,18 @@ Across future protocols:
 ## 12. Current Recommended Sequence
 
 With `v2-CLB` Cycle 1 closed early at reduced exploratory scope (`v2.4-CLB`,
-2026-12-16) and **v2-IT Unit 1** completed on PlayWorld v1 (`2026-12-21`), the
-next planned execution unit is the first **v2-AP** unit (verifier-grounded
-online RL on PlayWorld v1), strictly independent of `v2-CLB` checkpoints and
-frozen CLB suites. Any future `v2-CLB` Cycle 2 begins only under a fresh
-pre-registration after resolving the diagnosed Cycle-1 CF probe format collapse
-and late-training action-loop regression (`docs/protocols/v2/amendments.md`).
-Each study is closed before its scope expands, and the repository's fit for a
-new question is reviewed before that question is taken up (§13).
+2026-12-16) and **v2-IT Unit 1** (`2026-12-21`) plus **v2-AP Units 1 & 1b**
+(`2026-12-28`–`2026-12-29`) completed on PlayWorld v1 and consolidated in
+[Technical Report v2.0](reports/v2/axiom-world-tech-report-v2.md) (separate
+Zenodo Concept DOI `10.5281/zenodo.25741071` / v2.0 `10.5281/zenodo.25741072`,
+continuing v1), the next planned
+research unit is the **§13 v3 executable-hypothesis feasibility diagnostic**
+(starting with its design note and prior-work map). Any future `v2-CLB` Cycle 2
+begins only under a fresh pre-registration after resolving the diagnosed
+Cycle-1 CF probe format collapse and late-training action-loop regression
+(`docs/protocols/v2/amendments.md`). Each study is closed before its scope
+expands, and the repository's fit for a new question is reviewed before that
+question is taken up (§13).
 
 ```text
 v1

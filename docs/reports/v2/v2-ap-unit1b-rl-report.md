@@ -133,9 +133,9 @@ Across **both** fresh seeds, `AP1` beat its paired `B4v2` parent on **`5 / 5` su
 | Method | `eval_id` | `eval_comp_ood` | `eval_rule_ood` | `eval_template_ood` | `eval_adversarial` | **All 5 Mean** | $\Delta$ vs. `B4v2-s42` |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | **`greedy(1)`** | `52.0%` | **`45.7%`** *(+16.7 pp)* | `45.0%` | `48.3%` | `98.0%` | **`57.80%`** | **`+13.93 pp`** |
-| **`constrained_greedy(1)`** | `74.7%` | **`71.3%`** *(+2.3 pp)* | `74.7%` | `74.3%` | `100.0%` | **`79.00%`** | **`+3.00 pp`** |
+| **`constrained_greedy(1)`** | `74.7%` | **`71.3%`** *(+5.3 pp)* | `74.7%` | `74.3%` | `100.0%` | **`79.00%`** | **`+3.00 pp`** |
 | **`best_of_n(4)`** | `69.0%` | **`66.0%`** *(+25.3 pp)* | `61.7%` | `64.3%` | `99.3%` | **`72.07%`** | **`+17.00 pp`** |
-| **`best_of_n(16)`** | `79.7%` | **`76.3%`** *(+1.7 pp)* | `78.0%` | `75.7%` | `99.7%` | **`81.87%`** | **`+1.93 pp`** |
+| **`best_of_n(16)`** | `79.7%` | **`76.3%`** *(+6.7 pp)* | `78.0%` | `75.7%` | `99.7%` | **`81.87%`** | **`+1.93 pp`** |
 | `legality_pruned_beam(4)` | `64.7%` | `70.7%` | `69.3%` | `68.0%` | `100.0%` | `74.53%` | — |
 | `legality_pruned_beam(16)` | `73.3%` | `73.3%` | `73.0%` | `71.7%` | `100.0%` | `78.27%` | `-3.60 pp` |
 
@@ -154,19 +154,19 @@ All operating points below were measured on identical `NVIDIA RTX PRO 6000 Black
 
 | Operating Point | Train GPU-h | Infer GPU-s/q | All-5 Pass | `eval_comp_ood` | Tokens / Solved | On Unified Frontier? |
 |---|---:|---:|---:|---:|---:|---|
-| `B4v2:constrained_greedy(1)` | `3.50` | `0.210` | `76.00%` | `69.00%` | `1,896` | **$N \in \{1\text{k}, 10\text{k}, 50\text{k}, 100\text{k}\}$** |
+| `B4v2:constrained_greedy(1)` | `3.50` | `0.213` | `76.00%` | `66.00%` | `1,912` | **$N \in \{1\text{k}, 10\text{k}, 50\text{k}, 100\text{k}\}$** |
 | **`AP1-s44:constrained_greedy(1)`** | `5.29` | `0.211` | **`76.60%`** | `66.67%` | `1,877` | **$N \in \{10\text{k}, 50\text{k}, 100\text{k}\}$** |
 | **`AP1-s42-relaxed:constrained_greedy(1)`** | `6.71` | **`0.2005`** | **`79.00%`** | **`71.33%`** | **`1,737`** | **$N \in \{10\text{k}, 50\text{k}, 100\text{k}\}$** |
-| `B4v2:best_of_n(16)` | `3.50` | `1.590` | `79.93%` | `74.67%` | `8,197` | **$N \in \{1\text{k}, 10\text{k}, 50\text{k}, 100\text{k}\}$** |
+| `B4v2:best_of_n(16)` | `3.50` | `1.587` | `79.93%` | `69.67%` | `7,952` | **$N \in \{1\text{k}, 10\text{k}, 50\text{k}, 100\text{k}\}$** |
 | **`AP1-s44:best_of_n(16)`** | `5.29` | `1.587` | **`81.80%`** | `74.33%` | `7,848` | **$N \in \{10\text{k}, 50\text{k}, 100\text{k}\}$** |
 | **`AP1-s42-relaxed:best_of_n(16)`** | `6.71` | `3.011` | **`81.87%`** | **`76.33%`** | `7,919` | **$N \in \{50\text{k}, 100\text{k}\}$** |
-| `B4v2:legality_pruned_beam(16)` | `3.50` | `3.970` | `81.87%` | `76.67%` | `30,491` | **$N \in \{1\text{k}, 10\text{k}, 50\text{k}, 100\text{k}\}$** |
-| `B4v2:best_of_n(64)` | `3.50` | `6.010` | `89.93%` | `85.00%` | `29,129` | **$N \in \{1\text{k}, 10\text{k}, 50\text{k}, 100\text{k}\}$** |
+| `B4v2:legality_pruned_beam(16)` | `3.50` | `3.972` | `81.87%` | `79.00%` | `30,970` | **$N \in \{1\text{k}, 10\text{k}, 50\text{k}, 100\text{k}\}$** |
+| `B4v2:best_of_n(64)` | `3.50` | `6.007` | `89.87%` | `85.00%` | `28,282` | **$N \in \{1\text{k}, 10\text{k}, 50\text{k}, 100\text{k}\}$** |
 | `AP1-s42-relaxed:greedy(1)` *(no simulator)* | `6.71` | `0.287` | **`57.80%`** | **`45.67%`** | **`695`** | Non-simulator frontier |
 | `AP1-s42-relaxed:best_of_n(4)` *(black-box)* | `6.71` | `0.849` | **`72.07%`** | **`66.00%`** | `2,251` | Black-box verifier frontier |
 
 ### 6.2 Key Break-Even Query Thresholds ($N^*$)
-- **With step-level legality masking:** `AP1-s42-relaxed:constrained_greedy(1)` (`79.00%`, `0.2005 s/q`) raises single-pass pass rate by `+3.00 pp` over `B4v2:constrained_greedy(1)` (`76.00%`, `0.210 s/q`) while cutting tokens per solved episode (`1,737` vs. `1,896`), entering the global Pareto frontier at $N \ge 10{,}000$ queries and delivering nearly `B4v2:best_of_n(16)` accuracy (`79.00%` vs. `79.93%`) at **`7.9×` faster inference**.
+- **With step-level legality masking:** `AP1-s42-relaxed:constrained_greedy(1)` (`79.00%`, `0.2005 s/q`) raises single-pass pass rate by `+3.00 pp` over `B4v2:constrained_greedy(1)` (`76.00%`, `0.213 s/q`; `+5.33 pp` on `eval_comp_ood`) while cutting tokens per solved episode (`1,737` vs. `1,912`), entering the global Pareto frontier at $N \ge 10{,}000$ queries and delivering nearly `B4v2:best_of_n(16)` accuracy (`79.00%` vs. `79.93%`) at **`7.9×` faster inference**.
 - **Without legality masking (pure policy / black-box final verifier only):**
   - `AP1-s42-relaxed:greedy(1)` (`57.80%`, `0.287 s/q`, `6.71 h`) surpasses `B4v2:best_of_n(4)` (`55.13%`, `0.470 s/q`, `3.50 h`) on both accuracy (`+2.67 pp`; `eval_comp_ood +5.00 pp`) and inference speed, breaking even on total compute at **$N^* = 63{,}265$ queries**.
   - `AP1-s44:best_of_n(4)` (`66.53%`, `0.439 s/q`, `5.29 h`) outperforms `B4v2:best_of_n(4)` (`55.13%`, `0.470 s/q`) by `+11.40 pp` and breaks even on total compute at **$N^* = 204{,}649$ queries**.
