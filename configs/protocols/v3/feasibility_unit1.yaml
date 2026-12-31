@@ -1,0 +1,104 @@
+# Protocol v3 Feasibility Diagnostic (Unit 1) — Pre-Registration Configuration
+# Reference: docs/protocols/v3/v3_feasibility_pilot_registration.md
+# Design note: docs/protocols/v3/v3_feasibility_design_note.md
+
+protocol_version: v3-feasibility-unit1
+registration_date: "2026-12-31"
+diagnostic_scope: v3_feasibility_diagnostic_unit1
+is_v3_completion_claim: false
+
+isolation:
+  outside_v2_clb_scope: true
+  modifies_playworld_v1: false
+  modifies_v2_clb: false
+  uses_clb_checkpoints: false
+  uses_clb_eval_suites: false
+  is_clb_distributed_rl: false
+
+mechanism_families:
+  - threshold_vs_linear_gate
+  - causal_switch_circuit
+  - conservation_vs_decay_flow
+  - order_sensitive_automaton
+
+suites:
+  freeze_manifest_path: data/v3/feasibility_unit1/freeze_manifest.json
+  manifest_fingerprint: "sha256:bbf3bbca7442174661c7cfe8c2b7c9aca417ea1d0fc9c57ca5096d2976273a1d"
+  builder_seed: 20261231
+  dev_sanity_seed: 20261230
+  experiment_budget_steps: 3
+  held_out_probes_per_episode: 6
+  counts:
+    diag_in_family: 120          # 30 per family, uniform cost c(a) = 1
+    diag_cost_asymmetric: 60     # 15 per family, heterogeneous costs c(a) in {1, 2, 4}
+    diag_mechanism_shift: 60     # 15 per family, out-of-family shifted ground truth
+    diag_dev_sanity: 20          # 5 per family, disjoint pre-pilot format/sandbox gate
+
+sandbox:
+  max_code_chars: 2400
+  max_ast_nodes: 160
+  max_loop_iterations: 64
+  allowed_builtins:
+    - abs
+    - min
+    - max
+    - int
+    - bool
+    - sum
+    - len
+
+models:
+  primary:
+    endpoint_id: Qwen3-8B-Instruct
+    repo_id: Qwen/Qwen3-8B
+    revision: b968826d9c46dd6066d109eabc6255188de91218
+    dtype: bfloat16
+    attn_implementation: sdpa
+    enable_thinking: false
+    max_new_tokens: 1024
+    greedy_temperature: 0.0
+    smc_particles: 4
+    smc_temperature: 0.7
+    smc_top_p: 0.95
+    smc_ess_threshold_fraction: 0.5
+  exploratory_transfer_probe:
+    enabled: true
+    suite_scope:
+      - diag_in_family
+    endpoint_id: AP1-s42-relaxed
+    base_repo_id: Qwen/Qwen3-8B-Base
+    base_revision: 49e3418fbbbca6ecbdf9608b4d22e5a407081db4
+    adapter_hf_repo: m97j/aw-v2-ap-adapters
+    adapter_subfolder: ap1-s42-relaxed
+    adapter_weights_sha256: "sha256:2c5291419536ceb9c855c2bace2add0cbaa6e04ec8bb0c9e8a71a52301fb9ccf"
+    merge_adapter: false
+    dtype: bfloat16
+    attn_implementation: sdpa
+    max_new_tokens: 1024
+
+pre_pilot_gate:
+  suite: diag_dev_sanity
+  min_parse_valid_rate: 0.90
+  max_truncation_rate: 0.05
+  max_sandbox_security_violations: 0
+  max_leakage_violations: 0
+
+conditions:
+  - {id: random_experiment, category: cpu_baseline, privileged: false, seed: 42}
+  - {id: fixed_sequence, category: cpu_baseline, privileged: false, seed: 42}
+  - {id: active_sysid_eig, category: cpu_active_learning, privileged: false, seed: 42}
+  - {id: privileged_oracle, category: privileged_upper_reference, privileged: true, seed: 42}
+  - {id: llm_direct_no_exec_hyp, category: llm_ablation, privileged: false, seed: 42}
+  - {id: llm_exec_hyp, category: llm_primary, privileged: false, seed: 42}
+  - {id: llm_exec_hyp_smc, category: llm_optional_smc, privileged: false, seed: 42}
+
+statistics:
+  seed: 42
+  bootstrap_resamples: 10000
+  permutation_iterations: 10000
+  holm_alpha: 0.05
+  primary_confirmatory_contrasts:
+    - V3D-Q1_exec_hyp_vs_direct_heldout_acc_in_family_and_cost
+    - V3D-Q2_exec_hyp_vs_random_eig_cost_regret_in_family_and_cost
+    - V3D-Q3_active_sysid_vs_exec_hyp_heldout_acc_gap
+    - V3D-Q4_exec_hyp_vs_direct_brier_mechanism_shift

@@ -1,0 +1,74 @@
+{
+  "builder_seed": 20261231,
+  "dev_sanity_seed": 20261230,
+  "experiment_budget_steps": 3,
+  "held_out_probes_per_episode": 6,
+  "is_v3_completion_claim": false,
+  "isolation": {
+    "is_clb_distributed_rl": false,
+    "modifies_playworld_v1": false,
+    "modifies_v2_clb": false,
+    "outside_v2_clb_scope": true,
+    "uses_clb_checkpoints": false,
+    "uses_clb_eval_suites": false
+  },
+  "manifest_fingerprint": "sha256:bbf3bbca7442174661c7cfe8c2b7c9aca417ea1d0fc9c57ca5096d2976273a1d",
+  "mechanism_families": [
+    "threshold_vs_linear_gate",
+    "causal_switch_circuit",
+    "conservation_vs_decay_flow",
+    "order_sensitive_automaton"
+  ],
+  "protocol_version": "v3-feasibility-unit1",
+  "registration_date": "2026-12-31",
+  "suites": {
+    "diag_cost_asymmetric": {
+      "count": 60,
+      "episodes_fingerprint": "sha256:ed29d68b69c58b703123bed91c6f3bfcea7798cc48c895698c2858e6da06585a",
+      "families": {
+        "causal_switch_circuit": 15,
+        "conservation_vs_decay_flow": 15,
+        "order_sensitive_automaton": 15,
+        "threshold_vs_linear_gate": 15
+      },
+      "file_sha256": "sha256:b051fd61f60fe73927c46c4640eb996e185be717339436a8a64bfff234cc3452",
+      "filename": "diag_cost_asymmetric.jsonl"
+    },
+    "diag_dev_sanity": {
+      "count": 20,
+      "episodes_fingerprint": "sha256:059f6752669ce672d7514e84c731c5692bbc69bfeb2201ba2a4d1e0611121680",
+      "families": {
+        "causal_switch_circuit": 5,
+        "conservation_vs_decay_flow": 5,
+        "order_sensitive_automaton": 5,
+        "threshold_vs_linear_gate": 5
+      },
+      "file_sha256": "sha256:8dda74a6aa4a93269f091238180e5a42126ea8ff352d9cd324f0b77b4020d60f",
+      "filename": "diag_dev_sanity.jsonl"
+    },
+    "diag_in_family": {
+      "count": 120,
+      "episodes_fingerprint": "sha256:0e3f26497cc4e4f092d3215156729d2db0bced761459c5caebf5e5898dfe5148",
+      "families": {
+        "causal_switch_circuit": 30,
+        "conservation_vs_decay_flow": 30,
+        "order_sensitive_automaton": 30,
+        "threshold_vs_linear_gate": 30
+      },
+      "file_sha256": "sha256:f9d9890f0e6cac5674e17081b440c96f9a2979f254eab3c448e003501686b950",
+      "filename": "diag_in_family.jsonl"
+    },
+    "diag_mechanism_shift": {
+      "count": 60,
+      "episodes_fingerprint": "sha256:f64b2ac392787d181ee78f9f679516acdb2a60ee9622fb4b696219fa272e96d8",
+      "families": {
+        "causal_switch_circuit": 15,
+        "conservation_vs_decay_flow": 15,
+        "order_sensitive_automaton": 15,
+        "threshold_vs_linear_gate": 15
+      },
+      "file_sha256": "sha256:acc262a5dbf84acd32c012e6e87a8e811cbc92712890cd970d6993a28db12c07",
+      "filename": "diag_mechanism_shift.jsonl"
+    }
+  }
+}
