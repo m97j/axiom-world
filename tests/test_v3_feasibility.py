@@ -370,6 +370,10 @@ def test_mock_llm_actors_e2e_replay_and_pre_pilot_gate() -> None:
     assert all(r.initial_consistent_distinct for r in dev_res["llm_exec_hyp"])
     assert all(r.held_out_acc == 1.0 for r in dev_res["llm_exec_hyp"])
     assert all(r.mean_eig_cost_regret == 0.0 for r in dev_res["llm_exec_hyp"])
+    # Never repeat an already-executed deterministic candidate intervention when unqueried probes remain
+    for r in dev_res["llm_exec_hyp"]:
+        step_ids = [s.intervention_id for s in r.steps]
+        assert len(step_ids) == len(set(step_ids)), f"Repeated deterministic probe in {r.episode_id}: {step_ids}"
 
     gate = evaluate_pre_pilot_gate(dev_res)
     assert gate["passed"]

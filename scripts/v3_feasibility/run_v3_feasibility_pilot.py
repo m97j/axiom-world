@@ -349,6 +349,7 @@ def main() -> None:
                 dtype=str(tp_cfg["dtype"]),
                 attn_implementation=str(tp_cfg["attn_implementation"]),
                 enable_thinking=False,
+                stop_on_first_json=True,
             )
             tp_eps = [ep for s in tp_cfg["suite_scope"] for ep in suites[s]]
             tp_ep_map = {ep.episode_id: ep for ep in tp_eps}

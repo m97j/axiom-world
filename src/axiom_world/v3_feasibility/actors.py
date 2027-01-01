@@ -65,6 +65,7 @@ class HuggingFaceChatGenerator:
         dtype: str = "bfloat16",
         attn_implementation: str = "sdpa",
         enable_thinking: bool = False,
+        stop_on_first_json: bool = False,
     ) -> None:
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -74,6 +75,7 @@ class HuggingFaceChatGenerator:
         self.adapter_repo_id = adapter_repo_id
         self.adapter_subfolder = adapter_subfolder
         self.enable_thinking = enable_thinking
+        self.stop_on_first_json = bool(stop_on_first_json)
 
         torch_dtype = torch.bfloat16 if dtype == "bfloat16" else torch.float16
         self.tokenizer = AutoTokenizer.from_pretrained(repo_id, revision=revision)
@@ -164,6 +166,32 @@ class HuggingFaceChatGenerator:
             gen_kwargs["top_p"] = float(top_p)
 
         with torch.no_grad():
+            if self.stop_on_first_json:
+                from transformers import StoppingCriteria, StoppingCriteriaList
+
+                class _FirstJsonStop(StoppingCriteria):
+                    def __init__(self, tok: Any, start_len: int) -> None:
+                        self.tok = tok
+                        self.start_len = start_len
+
+                    def __call__(self, input_ids: Any, scores: Any, **kwargs: Any) -> bool:
+                        del scores, kwargs
+                        gen_len = int(input_ids.shape[1]) - self.start_len
+                        if gen_len < 12 or (gen_len % 8 != 0):
+                            return False
+                        txt = self.tok.decode(
+                            input_ids[0][self.start_len :], skip_special_tokens=True
+                        )
+                        if "}" not in txt:
+                            return False
+                        obj = extract_json_object(txt)
+                        return obj is not None and any(
+                            k in obj for k in ("intervention_id", "predictions", "hypotheses")
+                        )
+
+                gen_kwargs["stopping_criteria"] = StoppingCriteriaList(
+                    [_FirstJsonStop(self.tokenizer, prompt_tokens)]
+                )
             out_ids = self.model.generate(**inputs, **gen_kwargs)
         gen_tokens = out_ids[0][prompt_tokens:]
         completion_tokens = int(gen_tokens.shape[0])
@@ -350,6 +378,8 @@ def _select_intervention_by_sandbox_eig(
         if score_cmp > best_score + 1e-12:
             best_score = score_cmp
             best_cand = cand
+    if best_score <= 1e-12:
+        return None, 0.0
     return best_cand, max(0.0, best_score)
 
 
@@ -731,9 +761,10 @@ class ExecutableHypothesisLLMActor:
             self.sandbox,
         )
         valid_ids = {c.intervention_id for c in view.candidate_interventions}
-        if chosen_spec is not None:
+        seen_ids = {o.intervention_id for o in view.observed_history}
+        if chosen_spec is not None and chosen_spec.intervention_id not in seen_ids:
             chosen_id = chosen_spec.intervention_id
-        elif fallback_id in valid_ids:
+        elif fallback_id in valid_ids and fallback_id not in seen_ids:
             chosen_id = str(fallback_id)
         else:
             chosen_id = _fallback_candidate_id(view)
