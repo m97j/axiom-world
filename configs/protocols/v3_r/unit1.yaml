@@ -1,0 +1,153 @@
+# Protocol V3-R (Unit 1) — Pre-Registration Configuration
+# Reference: docs/protocols/v3/v3_r_unit1_registration.md
+# Design note: docs/protocols/v3/v3_r_unit1_design_note.md
+
+protocol_version: v3-r-unit1
+registration_date: "2027-01-01"
+track: V3-R
+is_v3_completion_claim: false
+
+isolation:
+  outside_v2_clb_scope: true
+  modifies_playworld_v1: false
+  modifies_v2_clb: false
+  modifies_v3_feasibility_frozen_suites: false
+  uses_clb_checkpoints: false
+  uses_clb_eval_suites: false
+  is_clb_distributed_rl: false
+
+families:
+  train_families:
+    - modular_clock_router
+    - piecewise_tax_bracket
+    - signed_signal_mixer
+    - windowed_hysteresis_counter
+    - weighted_vote_committee
+    - ratio_integer_allocator
+  unseen_eval_families:
+    - threshold_vs_linear_gate
+    - causal_switch_circuit
+    - conservation_vs_decay_flow
+    - order_sensitive_automaton
+
+data:
+  v3r_freeze_manifest_path: data/v3_r/unit1/freeze_manifest.json
+  expected_v3r_manifest_fp: "sha256:69b80212f82ec9606e40149d3c476e19d6d2412a34a6c6abed202e4b77b1c7dc"
+  v3_feasibility_manifest_path: data/v3/feasibility_unit1/freeze_manifest.json
+  expected_v3_feasibility_manifest_fp: "sha256:bbf3bbca7442174661c7cfe8c2b7c9aca417ea1d0fc9c57ca5096d2976273a1d"
+  seeds:
+    sft_seed: 20270101
+    rl_pool_seed: 20270102
+    val_dev_seed: 20270103
+    eval_id_seed: 20270104
+  experiment_budget_steps: 3
+  held_out_probes_per_episode: 6
+  counts:
+    train_v3r_sft_turns: 1020       # 170 verified H_train turns per family (synth + revision + shift)
+    train_v3r_rl_prompts: 600       # 100 H_train RL prompts per family (50 synth + 35 revision + 15 shift)
+    val_v3r_dev_episodes: 60        # 10 per family (checkpoint selection & Pilot Gate only)
+    eval_v3r_id_episodes: 120       # 20 per family (12 uniform + 8 cost-asymmetric)
+    eval_v3_unseen_family: 180      # existing frozen diag_in_family (120) + diag_cost_asymmetric (60)
+    eval_v3_mechanism_shift: 60     # existing frozen diag_mechanism_shift (60)
+    eval_p1_holdout: 500            # existing frozen GSM8K (300) + MATH (200)
+
+sandbox:
+  max_code_chars: 2400
+  max_ast_nodes: 160
+  max_loop_iterations: 64
+
+model:
+  base_repo_id: Qwen/Qwen3-8B
+  base_revision: b968826d9c46dd6066d109eabc6255188de91218
+  dtype: bfloat16
+  attn_implementation: sdpa
+  enable_thinking: false
+  merge_adapter: false
+  lora:
+    r: 16
+    alpha: 32
+    dropout: 0.05
+    target_modules:
+      - q_proj
+      - k_proj
+      - v_proj
+      - o_proj
+      - gate_proj
+      - up_proj
+      - down_proj
+    modules_to_save: null
+
+sft:
+  seed: 42
+  epochs: 2
+  micro_batch_size: 2
+  grad_accum_steps: 8
+  learning_rate: 1.0e-4
+  warmup_ratio: 0.05
+  weight_decay: 0.01
+  max_seq_len: 2048
+  p1_replay_fraction: 0.15
+  checkpoint_eval_epochs: [1.0, 2.0]
+
+rl:
+  seed: 42
+  total_updates: 200
+  prompts_per_update: 4
+  group_size: 8
+  temperature: 0.7
+  top_p: 0.95
+  max_new_tokens: 1024
+  learning_rate: 2.0e-5
+  grad_clip: 1.0
+  advantage_mode: centered_unbiased
+  min_reward_std: 0.02
+  eps_low: 0.20
+  eps_high: 0.28
+  beta_kl: 0.015
+  entropy_base_coef: 0.005
+  entropy_max_coef: 0.02
+  entropy_floor_ratio_of_h0: 0.50
+  entropy_abort_ratio_of_h0: 0.25
+  sft_replay_fraction: 0.15
+  sft_replay_loss_weight: 0.20
+  pilot_gate_step: 40
+  checkpoint_steps: [80, 120, 160, 200]
+  guardrails:
+    rolling_window: 20
+    warmup_updates: 10
+    max_consecutive_non_finite: 3
+    entropy_abort_consecutive: 20
+    max_rolling_kl: 0.35
+    kl_abort_consecutive: 15
+    max_effective_zero_var_frac: 0.65
+    starvation_abort_consecutive: 30
+    min_format_valid_rate: 0.85
+    max_truncation_rate: 0.10
+    format_abort_consecutive: 15
+  pilot_gate:
+    max_val_acc_drop: 0.03
+    max_kl: 0.25
+    min_format_valid_rate: 0.92
+    max_truncation_rate: 0.03
+    max_security_violations: 0
+    max_p1_probe_drop: 0.04
+
+serving_parity_gate:
+  suite: val_v3r_dev
+  n_episodes: 20
+  require_merge_adapter_false: true
+  require_exact_replay_match: true
+  max_security_violations: 0
+
+statistics:
+  seed: 42
+  bootstrap_resamples: 10000
+  permutation_iterations: 10000
+  holm_alpha: 0.05
+  primary_confirmatory_contrasts:
+    - V3R-Q1_rl_vs_base_unseen_family_heldout_acc
+    - V3R-Q2a_rl_vs_sft_unseen_family_heldout_acc
+    - V3R-Q2b_rl_vs_random_unseen_family_eig_cost_regret
+    - V3R-Q3_rl_vs_base_id_heldout_acc
+    - V3R-Q4_rl_vs_base_mechanism_shift_brier
+    - V3R-Q5_rl_vs_base_p1_math_retention

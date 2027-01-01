@@ -1,0 +1,130 @@
+{
+  "deterministic_train_pools": {
+    "train_v3r_rl_pool": {
+      "count": 600,
+      "families": {
+        "modular_clock_router": 100,
+        "piecewise_tax_bracket": 100,
+        "ratio_integer_allocator": 100,
+        "signed_signal_mixer": 100,
+        "weighted_vote_committee": 100,
+        "windowed_hysteresis_counter": 100
+      },
+      "file_sha256": "sha256:d120b8884b8b77272cff0646335618e8f860f03022e3cf05d09e88d87f8b7885",
+      "filename": "train_v3r_rl_pool.jsonl",
+      "turn_type_counts": {
+        "counterexample_revision": 210,
+        "initial_synthesis": 300,
+        "mechanism_shift_calibration": 90
+      }
+    },
+    "train_v3r_sft": {
+      "count": 1020,
+      "families": {
+        "modular_clock_router": 170,
+        "piecewise_tax_bracket": 170,
+        "ratio_integer_allocator": 170,
+        "signed_signal_mixer": 170,
+        "weighted_vote_committee": 170,
+        "windowed_hysteresis_counter": 170
+      },
+      "file_sha256": "sha256:5ec7c7265b73b3782b34e62ecfbf42f6efed07d3fa065230479356d140b18425",
+      "filename": "train_v3r_sft.jsonl",
+      "turn_type_counts": {
+        "counterexample_revision": 432,
+        "initial_synthesis": 432,
+        "mechanism_shift_calibration": 156
+      }
+    }
+  },
+  "experiment_budget_steps": 3,
+  "frozen_eval_suites": {
+    "eval_v3r_id": {
+      "cost_asymmetric_count": 48,
+      "count": 120,
+      "episodes_fingerprint": "sha256:6296e80bba394f874a248bb763182f46e250f420735ab9bcd6653eef8481b80f",
+      "families": {
+        "modular_clock_router": 20,
+        "piecewise_tax_bracket": 20,
+        "ratio_integer_allocator": 20,
+        "signed_signal_mixer": 20,
+        "weighted_vote_committee": 20,
+        "windowed_hysteresis_counter": 20
+      },
+      "file_sha256": "sha256:c9fd341e8f7a92eb0016f6322f068174cbe9760526e0f0717c07d29234ce1b66",
+      "filename": "eval_v3r_id.jsonl"
+    },
+    "val_v3r_dev": {
+      "cost_asymmetric_count": 24,
+      "count": 60,
+      "episodes_fingerprint": "sha256:8538e8ba15483c5460b42a613159b9b8e473cb872ba4e0d6cfdfe0486c2e2053",
+      "families": {
+        "modular_clock_router": 10,
+        "piecewise_tax_bracket": 10,
+        "ratio_integer_allocator": 10,
+        "signed_signal_mixer": 10,
+        "weighted_vote_committee": 10,
+        "windowed_hysteresis_counter": 10
+      },
+      "file_sha256": "sha256:09b8b588799505dd9b24f6d9ef4052d70d2341cb0d60e86d59edf60efe04e6e9",
+      "filename": "val_v3r_dev.jsonl"
+    }
+  },
+  "held_out_probes_per_episode": 6,
+  "is_v3_completion_claim": false,
+  "isolation": {
+    "is_clb_distributed_rl": false,
+    "modifies_playworld_v1": false,
+    "modifies_v2_clb": false,
+    "modifies_v3_feasibility_frozen_suites": false,
+    "outside_v2_clb_scope": true,
+    "uses_clb_checkpoints": false,
+    "uses_clb_eval_suites": false
+  },
+  "manifest_fingerprint": "sha256:69b80212f82ec9606e40149d3c476e19d6d2412a34a6c6abed202e4b77b1c7dc",
+  "protocol_version": "v3-r-unit1",
+  "registration_date": "2027-01-01",
+  "seeds": {
+    "eval_id_seed": 20270104,
+    "rl_pool_seed": 20270102,
+    "sft_seed": 20270101,
+    "val_dev_seed": 20270103
+  },
+  "train_families": [
+    "modular_clock_router",
+    "piecewise_tax_bracket",
+    "signed_signal_mixer",
+    "windowed_hysteresis_counter",
+    "weighted_vote_committee",
+    "ratio_integer_allocator"
+  ],
+  "unseen_eval_families": [
+    "threshold_vs_linear_gate",
+    "causal_switch_circuit",
+    "conservation_vs_decay_flow",
+    "order_sensitive_automaton"
+  ],
+  "unseen_v3_feasibility_manifest_fp": "sha256:bbf3bbca7442174661c7cfe8c2b7c9aca417ea1d0fc9c57ca5096d2976273a1d",
+  "zero_leakage_audit": {
+    "cross_split_state_overlap": 0,
+    "eval_id_unique_states": 92,
+    "family_overlap_count": 0,
+    "mechanism_overlap_count": 0,
+    "train_families": [
+      "modular_clock_router",
+      "piecewise_tax_bracket",
+      "signed_signal_mixer",
+      "windowed_hysteresis_counter",
+      "weighted_vote_committee",
+      "ratio_integer_allocator"
+    ],
+    "train_unique_states": 258,
+    "unseen_families": [
+      "threshold_vs_linear_gate",
+      "causal_switch_circuit",
+      "conservation_vs_decay_flow",
+      "order_sensitive_automaton"
+    ],
+    "val_unique_states": 58
+  }
+}
