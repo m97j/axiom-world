@@ -1154,8 +1154,7 @@ def run_gpu_eval_arm(
         gen,
         sandbox=sandbox,
         max_new_tokens=1024,
-        temperature=0.0,
-        top_p=1.0,
+        base_seed=int(cfg["statistics"]["seed"]),
     )
 
     suite_map: dict[str, list[DiagnosticEpisode]] = {

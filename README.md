@@ -5,7 +5,7 @@
 Does general-reasoning SFT before task tuning transfer better than direct task tuning, and how should a fixed single-GPU compute budget be allocated between decision-time search over frozen weights and regularized verifier-grounded online RL? Axiom-World tests both questions with frozen, fingerprint-pinned evaluation suites, SHA-256 artifact lineage, independent CPU replay verification, and full reporting of negative and falsified results.
 
 - **Technical Reports:** **[v2.0 Tech Report](docs/reports/v2/axiom-world-tech-report-v2.md)** ([Zenodo v2.0 DOI](https://doi.org/10.5281/zenodo.25741072) · [v2 Concept DOI](https://doi.org/10.5281/zenodo.25741071)) · **[v1.3 Tech Report](docs/reports/v1/axiom-world-tech-report-v1.md)** ([Zenodo v1.3 DOI](https://doi.org/10.5281/zenodo.25619727) · [v1 Concept DOI](https://doi.org/10.5281/zenodo.22052148))
-- **Component Records:** [v2-IT Unit 1](docs/reports/v2/v2-it-unit1-smc-report.md) · [Feynman–Kac Formal Note](docs/reports/v2/v2-it-feynman-kac-formal-note.md) · [v2-AP Unit 1](docs/reports/v2/v2-ap-unit1-rl-report.md) · [v2-AP Unit 1b](docs/reports/v2/v2-ap-unit1b-rl-report.md) · [v3 Feasibility Unit 1](docs/reports/v3/v3-feasibility-unit1-report.md)
+- **Component Records:** [v2-IT Unit 1](docs/reports/v2/v2-it-unit1-smc-report.md) · [Feynman–Kac Formal Note](docs/reports/v2/v2-it-feynman-kac-formal-note.md) · [v2-AP Unit 1](docs/reports/v2/v2-ap-unit1-rl-report.md) · [v2-AP Unit 1b](docs/reports/v2/v2-ap-unit1b-rl-report.md) · [v3 Feasibility Unit 1](docs/reports/v3/v3-feasibility-unit1-report.md) · [V3-R Unit 1](docs/reports/v3/v3-r-unit1-report.md)
 - **Program & Artifacts:** [Protocol Index](docs/protocols/README.md) · [Research Roadmap](docs/roadmap.md) · [HF Collection](https://huggingface.co/collections/m97j/axiom-world) ([`aw-playworld-v2`](https://huggingface.co/datasets/m97j/aw-playworld-v2), [`aw-v2-ap-adapters`](https://huggingface.co/m97j/aw-v2-ap-adapters), [`aw-qwen3-8b-v1`](https://huggingface.co/m97j/aw-qwen3-8b-v1), [`aw-playworld`](https://huggingface.co/datasets/m97j/aw-playworld), [`axiom-general-posttrain`](https://huggingface.co/datasets/m97j/axiom-general-posttrain))
 
 ---
@@ -22,6 +22,7 @@ Every quantitative claim in this repository is attributable to a single pre-regi
 | **v2-AP (Unit 1)** | **Completed (`2026-12-28`)** | With Phase 1 unchanged and v1 GRPO prerequisites in place, can regularized single-GPU verifier-grounded online RL improve `B4v2` without OOD or general-retention loss, and where does it sit on the unified `v2-IT` Pareto frontier? | [`v2_ap_unit1_registration.md`](docs/protocols/v2/v2_ap_unit1_registration.md), [`A-AP1`](docs/protocols/v2/v2_ap_unit1_amendments.md), [Unit 1 report](docs/reports/v2/v2-ap-unit1-rl-report.md) |
 | **v2-AP (Unit 1b)** | **Completed (`2026-12-29`)** | Across fresh paired-parent seeds (`43, 44`), does the `BoN(4)` vs. `BoN(16)` crossover replicate confirmatorily with zero math forgetting, and how does relaxed KL (`0.01`, `400` updates) shift the unified compute Pareto frontier? | [`v2_ap_unit1b_registration.md`](docs/protocols/v2/v2_ap_unit1b_registration.md), [`A-AP1b-1`](docs/protocols/v2/v2_ap_unit1b_amendments.md), [Unit 1b report](docs/reports/v2/v2-ap-unit1b-rl-report.md) |
 | **v3-feasibility (Unit 1)** | **Completed (`2026-12-31`, diagnostic)** | On isolated discrete transition families with provable passive equivalence (`240` frozen episodes), do executable Python hypotheses improve held-out accuracy, cost-normalized EIG regret, and out-of-family shift calibration over direct reasoning? *(Feasibility diagnostic, not v3 completion.)* | [`design note`](docs/protocols/v3/v3_feasibility_design_note.md), [`registration`](docs/protocols/v3/v3_feasibility_pilot_registration.md), [`amendments`](docs/protocols/v3/v3_feasibility_unit1_amendments.md), [diagnostic report](docs/reports/v3/v3-feasibility-unit1-report.md) |
+| **v3-r (Unit 1)** | **Completed (`2027-01-02`, bounded unit)** | Trained strictly on six disjoint mechanism families ($\mathcal{H}_{\text{train}}$), do dedicated SFT and exact-verifier/EIG online RL transfer zero-shot to the four completely unseen frozen `v3-feasibility-unit1` families while preserving shift calibration and `P1` math? *(Not v3 completion.)* | [`design note`](docs/protocols/v3/v3_r_unit1_design_note.md), [`registration`](docs/protocols/v3/v3_r_unit1_registration.md), [`amendments`](docs/protocols/v3/v3_r_unit1_amendments.md), [unit 1 report](docs/reports/v3/v3-r-unit1-report.md) |
 
 Planned next tracks in [`docs/roadmap.md`](docs/roadmap.md): **v2-WE** (world-complexity scaling) and dedicated **v3** post-training (`V3-R` / `V3-F` / `V3-C`).
 
@@ -110,6 +111,17 @@ Pre-registered at commit `9003070` prior to execution ([design note](docs/protoc
 
 ---
 
+## Headline Results: Protocol V3-R Unit 1 (Zero-Leak Unseen-Family Hypothesis Post-Training)
+
+Pre-registered at commit `688c9dd` prior to execution ([design note](docs/protocols/v3/v3_r_unit1_design_note.md), [registration](docs/protocols/v3/v3_r_unit1_registration.md), [pre-execution Amendment `A-V3R1-1`](docs/protocols/v3/v3_r_unit1_amendments.md), [report](docs/reports/v3/v3-r-unit1-report.md); bounded unit, not v3 completion), `V3-R Unit 1` trained `V3R-SFT` and `V3R-RL` (`Qwen/Qwen3-8B`, unmerged `PEFT BF16`, DAPO + Dr.GRPO + Schulman k3 KL + `15%` disjoint `P1` replay) exclusively on six disjoint training families ($\mathcal{H}_{\text{train}}$) and evaluated zero-shot across four frozen axes (`1,800 / 1,800` episodes `100%` CPU replay verified + `1,500` `P1` checks):
+
+- **In-family mastery (`V3R-Q3` confirmed, $p_{\text{Holm}} = 0.0006$):** Both `V3R-SFT` and `V3R-RL` reached **`100.0%`** held-out accuracy (`+38.06 pp` over `V3R-Base` `61.94%`, `0.000` Brier, `0.000` EIG-cost regret) on frozen `eval_v3r_id` ($N = 120$).
+- **Zero-shot experimental-design transfer reverses `V3D-Q2` (`V3R-Q2b` confirmed, $p_{\text{Holm}} = 0.0006$):** On completely unseen `eval_v3_unseen_family` ($N = 180$), `V3R-RL` slashed cost-normalized EIG regret **`51.3%`** relative to `random_experiment` (`0.1568` vs. `0.3218`, $\Delta = -0.1650$, $p_{\text{Holm}} = 0.0006$; `V3R-SFT` `0.1800` vs. `V3R-Base` `0.2716`).
+- **Generalization boundary on unseen-family synthesis (`V3R-Q1` & `V3R-Q2a` falsified / n.s.):** `V3R-SFT` showed zero unseen-family accuracy transfer (`49.17%` vs. `49.07%` Base), while `V3R-RL` reached `53.43%` (`+4.35 pp` vs. Base, $p_{\text{Holm}} = 0.3338$; `+4.26 pp` vs. SFT, $p_{\text{Holm}} = 0.2922$) — improving circuits (`+7.8 pp`), flows (`+7.4 pp`), and thresholds (`+2.6 pp`), but exposing OOD truncation (`23.3%`, `+75%` unseen completion length) on `order_sensitive_automaton` and `29` sandbox-blocked AST proposals (`0` escapes) on `causal_switch_circuit`.
+- **Shift calibration & math retention preserved (`V3R-Q4`, `V3R-Q5`):** Mechanism-shift Brier stayed non-inferior (`0.2389` vs. `0.2191`, `overconfident_wrong = 1.11%`), and `P1` math holdout reached **`80.4%`** (`V3R-RL`) vs. `79.6%` (`V3R-SFT`) and `51.2%` (`V3R-Base`, format-unaligned).
+
+---
+
 ## Why This Exists & Design Guarantees
 
 Most post-training codebases report that a score went up. Axiom-World fixes — **before any experiment runs** — its research questions, falsification rules, experiment matrix, champion-selection criteria, statistical tests (paired bootstrap, sign-flip permutation, Holm–Bonferroni), and cryptographic artifact contracts. Every deviation is logged as a numbered amendment ([`docs/protocols/v1/amendments.md`](docs/protocols/v1/amendments.md), [`docs/protocols/v2/amendments.md`](docs/protocols/v2/amendments.md)), and engineering incidents are preserved in the as-run notebooks and audits.
@@ -141,7 +153,7 @@ If you fine-tune base models with LoRA or run verifier-guided RL / search, start
 ## Repository Layout
 
 ```text
-configs/                # base/, protocols/{v1,v2_it,v2_ap,v3}/, releases/
+configs/                # base/, protocols/{v1,v2_it,v2_ap,v3,v3_r}/, releases/
 src/axiom_world/
   core/                 # config, context, manifest, lineage, fingerprints (the contract)
   runtime/              # environment audit + strict policy
@@ -152,14 +164,15 @@ src/axiom_world/
   inference_time/       # v2-IT potentials, SMC/BoN/beam/constrained engines, paired stats
   v2_ap/                # v2-AP curriculum, regularized RL objective, guardrails, profiler, Pareto
   v3_feasibility/       # isolated §13 mechanism families, exact EIG, AST sandbox, actors, replay
+  v3_r/                 # V3-R disjoint H_train families, leakage guards, non-learned rewards, SFT/RL trainers
   training/             # TRL boundary, dataset adapter, verifier→GRPO reward bridge
   evaluation/           # runner, bootstrap CIs, paired comparisons, failure taxonomy
   models/               # adapter loading and serving-overlay helpers
   analysis/             # aggregation and statistical reporting
-scripts/                # audits/, common/, data/v1/, diagnostics/v1/, publish/v1/, v2_it/, v2_ap/, v3_feasibility/
+scripts/                # audits/, common/, data/v1/, diagnostics/v1/, publish/v1/, v2_it/, v2_ap/, v3_feasibility/, v3_r/
 hf_cards/               # versioned Hugging Face model and dataset cards (SSOT)
 notebooks/protocol_v1/  # as-run campaign notebooks (aw_01–aw_11), outputs preserved
-tests/                  # CPU contract, inference-time, v2-AP, and v3 feasibility tests
+tests/                  # CPU contract, inference-time, v2-AP, v3 feasibility, and V3-R tests
 docs/                   # protocols/, reports/{v1,v2,v3}/, experiments/v1/, specs/, roadmap.md
 ```
 
